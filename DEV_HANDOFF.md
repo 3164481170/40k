@@ -1,23 +1,46 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.0
+# 神圣泰拉 · 高领主沉思者终端 V1.1
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node tests/engine.test.mjs` 查看五组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看十组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js tests/*.mjs; do node --check "$f" || exit; done`。
-- 本轮已用 Chromium 检查 320、390、768、900、1360 px 布局和控制台。复测时在桌面及手机颁布一道政令，确认其余按钮锁定，批复第一份后刷新，再批完两份并盖印。核对编年史有四条记录、冷却剩余季数减一。让任一支柱归零后刷新，应保留结局，重开应全为 50。
+- 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
+- 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
 
-## 已实现
+## 双层状态与存档
 
-- `index.html` 与 `css/terminal.css` 提供吸顶四维栏、65/35 双栏、低于 900 px 的单栏与折叠面板。
-- `js/ui.js` 渲染可展开公文、影响方向、数值变化、政令确认、年度评估、结局与重置。图标在 `js/icons.js`，插画由 `js/engraving.js` 在本地绘制。
-- `js/engine.js` 独立于 DOM。newGame 与 advance 可注入随机函数。decide、enact、advance 原地修改状态，以布尔值表示操作成功与否。
-- turn 从 0 起算，每四季换年。先按 due 顺序取不重复的到期公文，超量留队。常规抽取排除最近 12 份公文，再按条件无放回补齐三份。扩展数据时至少保留 15 份无条件常规公文。
-- 每次决策立即将数值限制到 0–100，归零即封存。多维同归零时按 logistics、stability、military、faith 顺序确定结局。存活才追加旗标与连锁。
-- `js/data/edicts.js` 的 GLOBAL_EDICTS 含 tithe、fleet、purity、forge、crusade、vault。每季最多一条，可在盖印前随时颁布。冷却计入当季，例如第 1 季颁布 cooldown=2 的政令，第 3 季恢复。
-- 盖印写入最多 80 季日志，第四季度按最低支柱评估。四项结局和评估在 `js/data/endings.js`。生存模式没有强制通关年限。
-- 同源 localStorage 键为 `terra.cogitator.v1`。自动保存 turn、stats、flags、queue、recent、files、orders、edict、cooldowns、log、ending。files 存 eventId 和零基 choice，null 表示未批。重开覆盖单槽存档，禁用存储时仍可在内存游玩。无跨设备同步。修改事件 ID 或调整选项顺序前需迁移旧存档。
+`js/engine.js` 不依赖 DOM。newGame 创建状态。decide、enact、advance、succeed 原地修改状态，以布尔值报告是否执行。各入口的最后一个参数可注入取值区间 [0,1) 的随机函数。
+
+| 层级 | 字段 | 生命周期 |
+| --- | --- | --- |
+| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory | 跨领主延续，只有硬重置清除 |
+| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
+| 根级流程 | version、files、orders、edict、ending、candidates | 保存本季三份公文、批复、所用政令以及待继任现场。ending 为 null 或崩溃维度 |
+
+- turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
+- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:2`。旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。渲染后覆盖原槽位。
+- 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。未实现跨设备同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
+- `js/data/edicts.js` 仍为六项政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
+
+## 陨落与继任
+
+1. 决策先应用数值、两类标记和追报，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
+2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
+3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。只有顶部独立销毁按钮经确认才调用 newGame 覆盖时间线。
+4. 每季先按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
+
+## 出身配置
+
+在 `js/data/origins.js` 的 ORIGINS 增加模板。现有 guard、church、mars、admin、ordo、navy。候选人姓名由 given 和 houses 拼接，同组内姓名、出身均不重复。首任随机出身，初值固定 50。继任按 BASELINE 38 加各项 modifiers 计算，界面同时展示结果和修正。例子如下。
+
+```json
+{"id":"guard","title":"星界军元帅","icon":"military","trait":"铁血征募","bonus":"military",
+ "modifiers":{"logistics":-4,"stability":2,"military":12,"faith":-2}}
+```
+
+id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正均需填写，初值应在 1–100。trait 是被动名，bonus 指向一个支柱键。成功盖印时该项 +1，上限 100，第四季度随后进行年度评估。任命、刷新和死亡不会额外发放。
 
 ## 事件结构
 
@@ -33,7 +56,8 @@
     {
       "label": "准许密试，封存记录",
       "effects": {"military": 13, "faith": -8},
-      "flags": ["trial"],
+      "worldFlags": ["trial"],
+      "personalFlags": ["mars_favor"],
       "triggerAfter": {"eventId": "tomb", "delayTurns": 2}
     },
     {"label": "移交审判庭圣物库", "effects": {"faith": 9, "logistics": -10}}
@@ -42,12 +66,12 @@
 ```
 
 - eventId 在两库间唯一。choices 有 2–3 项。effects 使用四维键和带符号整数，省略项不变。
-- 常规事件可带 `"requiredFlags":["grain_taken"]` 与 `"conditions":{"logistics":{"min":0,"max":30}}`。所有条件同时满足才可抽取，范围含两端。audit 和 debt 分别演示这两种门槛。
-- 选项可带 flags 字符串数组，永久去重累积。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存为 eventId 和绝对季度 due。连锁事件只能由队列送达，可再次触发下一环。
+- 常规事件可带 `"requiredWorldFlags":["grain_taken"]` 与 `"conditions":{"logistics":{"min":0,"max":30}}`。所有条件同时满足才可抽取，范围含两端。audit 和 debt 分别演示这两种门槛。
+- 选项的 worldFlags 和 personalFlags 均为去重字符串数组。世界变局进入前者，派系私交、个人病症等进入后者。requiredWorldFlags、requiredPersonalFlags 各自只查询对应作用域，所有标记与数值条件同时成立才能抽取。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存为 eventId 和绝对季度 due。连锁事件只能由队列送达，可再次触发下一环。
 
 ## 已占用标识
 
-常规 eventId 共 22 个，含下表四个起点及 shadow、lock、muster、waaagh、strike、beacon、storm、saint、fuel、plague、mutiny、ledger、relic、pirate、water、march、audit、debt。下表列全 8 个连锁 eventId 及 12 个 flag。第一环由起点首项触发，第二环的延迟与旗标按选项顺序对应。
+常规 eventId 共 24 个，含下表四个起点及 shadow、lock、muster、waaagh、strike、beacon、storm、saint、fuel、plague、mutiny、ledger、relic、pirate、water、march、audit、audience、dowry、debt。下表列全 8 个连锁 eventId 及 12 个世界标记。第一环由起点首项触发，第二环的延迟与旗标按选项顺序对应。
 
 | 起点 | 首次延迟及事件 | 首次 flag | 再次延迟及事件 | 第二次 flag |
 | --- | --- | --- | --- | --- |
@@ -56,8 +80,10 @@
 | choir | 2 季 echo | choir_kept | 2 / 1 季 bells | prophecy / purged |
 | house | 3 季 ransom | charter | 2 / 1 季 pilots | paid / revoked |
 
+个人标记共两个。shard 首项写入 mars_favor，解锁 audience。house 首项写入 navigator_patron，解锁 dowry。个人标记随继任清除，关联的世界标记和已经入队的追报保留。
+
 ## 下一轮建议
 
 1. 让更多旗标解锁相互排斥的后续公文，增加清除与过期规则。
 2. 加入固定随机种子的长局模拟，统计各维度崩溃率与政令使用频率，调整数值。
-3. 增设存档迁移、导入导出和多槽位，补充跨版本回归测试。
+3. 增设存档导入导出和多槽位，补充跨版本回归测试。

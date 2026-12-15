@@ -2,8 +2,8 @@
 const file = (eventId, source, title, text, choices, extra = {}) =>
   ({ eventId, source, title, text, choices, ...extra });
 const order = (label, effects, extra = {}) => ({ label, effects, ...extra });
-const defer = (eventId, delayTurns, flag) => ({
-  triggerAfter: { eventId, delayTurns }, flags: [flag]
+const defer = (eventId, delayTurns, flag, personalFlags = []) => ({
+  triggerAfter: { eventId, delayTurns }, worldFlags: [flag], personalFlags
 });
 
 export const BASE_EVENTS = [
@@ -15,7 +15,7 @@ export const BASE_EVENTS = [
     ]),
   file('shard', '火星机械教', '失落的 STC 碎片',
     '下巢矿工掘出一枚仍在运转的标准建造模板碎片。两支贤者会众已为其归属互判对方犯下技术异端。铸造总监请准秘密试机，唯欧姆尼赛亚可旁观。', [
-      order('准许密试，封存记录', {military:13, faith:-8}, defer('tomb', 2, 'trial')),
+      order('准许密试，封存记录', {military:13, faith:-8}, defer('tomb', 2, 'trial', ['mars_favor'])),
       order('移交审判庭圣物库', {faith:9, logistics:-10})
     ]),
   file('shadow', '帝国海军 · 远望哨', '虫巢舰队的阴影',
@@ -30,7 +30,7 @@ export const BASE_EVENTS = [
     ]),
   file('house', '导航者领航院', '三眼家族的血债',
     '两大导航者家族在婚礼上互宣绝嗣。如今三百艘满载朝圣者的运输舰停泊虚空，等待一位肯睁开第三只眼的贵胄。', [
-      order('垄断航权，赐予胜者', {logistics:13, stability:-9}, defer('ransom', 3, 'charter')),
+      order('垄断航权，赐予胜者', {logistics:13, stability:-9}, defer('ransom', 3, 'charter', ['navigator_patron'])),
       order('以王座金库清偿血债', {stability:9, logistics:-11})
     ]),
   file('lock', '异端审判庭', '缄默星系封锁令',
@@ -112,7 +112,17 @@ export const BASE_EVENTS = [
     '重征之后，赫利俄斯的纳税指印多了一枚。税吏请示，应按手掌还是按指头追缴欠额？', [
       order('拨款清查户籍', {faith:8, logistics:-9}),
       order('依指计征，不得减免', {logistics:9, stability:-11})
-    ], {requiredFlags:['grain_taken']}),
+    ], {requiredWorldFlags:['grain_taken']}),
+  file('audience', '火星 · 私密谒见', '贤者的私人馈赠',
+    '一名贤者为答谢你当年的密试许可，献上一枚从未登记的记忆齿轮。他声称，旧主人的尖叫只在午夜才会响起。', [
+      order('交予军务部译码', {military:9, faith:-10}),
+      order('献给圣堂以证清白', {faith:8, logistics:-8})
+    ], {requiredPersonalFlags:['mars_favor']}),
+  file('dowry', '领航院 · 家族私函', '星图上的姻亲',
+    '受你庇护的家族送来一纸婚约。新娘尚在静滞舱中沉睡，嫁妆却是七条航线未来百年的通行税。', [
+      order('签下家名，收纳嫁妆', {logistics:10, stability:-11}),
+      order('以终身侍奉王座为由辞婚', {faith:8, logistics:-9})
+    ], {requiredPersonalFlags:['navigator_patron']}),
   file('debt', '泰拉铸币局', '王座币的末日',
     '国库贮备已低于法定警戒线。铸币官建议刮取圣堂穹顶的金箔，保证神皇的侧影仍会留在每一枚新币上。', [
       order('准予熔金，支付军饷', {logistics:16, faith:-12}),

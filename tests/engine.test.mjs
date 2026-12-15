@@ -23,23 +23,23 @@ function finish(s,random=()=>0) {
   for(const f of s.files) {
     if(f.choice===null) assert.ok(decide(s,f.eventId,0));
     // 排除数值耗尽，单独验证队列行为。
-    for(const k of KEYS) s.stats[k]=50;
+    for(const k of KEYS) s.lord.stats[k]=50;
   }
   assert.ok(advance(s,random));
 }
 test('初始状态、批复幂等、政令冷却与跨年',()=>{
   const s=newGame(()=>0);
   assert.equal(date(0),'001.M42 · 第1季度');
-  assert.deepEqual(Object.values(s.stats),[50,50,50,50]);
+  assert.deepEqual(Object.values(s.lord.stats),[50,50,50,50]);
   assert.ok(!advance(s));
   assert.ok(enact(s,'tithe'));
   assert.ok(!enact(s,'vault'));
   assert.ok(decide(s,'harvest',0));
-  assert.deepEqual(s.flags,['grain_taken']);
-  assert.equal(s.stats.logistics,82);
+  assert.deepEqual(s.empire.worldFlags,['grain_taken']);
+  assert.equal(s.lord.stats.logistics,82);
   assert.ok(!decide(s,'harvest',1));
   finish(s);
-  assert.equal(s.log[0].orders.length,4);
+  assert.equal(s.empire.log[0].orders.length,4);
   assert.equal(remaining(s,'tithe'),1);
   assert.ok(!enact(s,'tithe'));
   finish(s);
@@ -48,13 +48,13 @@ test('初始状态、批复幂等、政令冷却与跨年',()=>{
   finish(s);
   assert.equal(s.files[0].eventId,'brood');
   finish(s);
-  assert.ok(s.log[0].review);
-  assert.equal(date(s.turn),'002.M42 · 第1季度');
+  assert.ok(s.empire.log[0].review);
+  assert.equal(date(s.empire.turn),'002.M42 · 第1季度');
   assert.deepEqual(s.files.map(f=>f.eventId),['ransom','cipher','refugees']);
 });
 test('溢出顺延且同季不重复',()=>{
   const s=newGame(()=>0);
-  s.queue=['echo','ransom','echo','pilots','bells'].map(eventId=>({eventId,due:1}));
+  s.empire.delayedQueue=['echo','ransom','echo','pilots','bells'].map(eventId=>({eventId,due:1}));
   finish(s);
   assert.deepEqual(s.files.map(f=>f.eventId),['echo','ransom','pilots']);
   finish(s);
@@ -65,7 +65,7 @@ test('常规公文四季去重，旗标与数值控制候选池',()=>{
   const s=newGame(last);
   assert.equal(s.files[0].eventId,'march');
   for(let i=0;i<4;i++){
-    const old=s.recent.slice();
+    const old=s.lord.seenBaseEventIds.slice();
     finish(s,last);
     assert.ok(s.files.every(f=>!old.includes(f.eventId)));
   }
@@ -73,7 +73,7 @@ test('常规公文四季去重，旗标与数值控制候选池',()=>{
   decide(t,'harvest',0);
   decide(t,'shard',1);
   decide(t,'shadow',1);
-  t.stats.logistics=30;
+  t.lord.stats.logistics=30;
   advance(t,last);
   assert.deepEqual(t.files.slice(0,2).map(f=>f.eventId),['debt','audit']);
 });
@@ -81,18 +81,18 @@ test('支柱封顶，四种崩溃均立即锁定',()=>{
   for(const key of KEYS) {
     const s=newGame(()=>0);
     const e=GLOBAL_EDICTS.find(e=>e.effects[key]<0);
-    s.stats[key]=1;
+    s.lord.stats[key]=1;
     enact(s,e.id);
-    assert.equal(s.stats[key],0);
+    assert.equal(s.lord.stats[key],0);
     assert.ok(ENDINGS[s.ending]);
     assert.equal(s.ending,key);
     assert.ok(!decide(s,'harvest',0) && !advance(s));
   }
   const s=newGame(()=>0);
-  s.stats.logistics=99;
-  s.stats.stability=10;
+  s.lord.stats.logistics=99;
+  s.lord.stats.stability=10;
   decide(s,'harvest',0);
-  assert.equal(s.stats.logistics,100);
+  assert.equal(s.lord.stats.logistics,100);
   assert.equal(s.ending,'stability');
   assert.ok(!enact(s,'purity'));
 });

@@ -1,87 +1,178 @@
 import { BASE_EVENTS, CHAIN_EVENTS } from './data/events.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
-import { assessment } from './data/endings.js';
+import { ENDINGS, assessment } from './data/endings.js';
+import { BASELINE, nominees, originOf } from './data/origins.js';
 
 export const EVENTS = new Map([...BASE_EVENTS, ...CHAIN_EVENTS].map(e => [e.eventId, e]));
+const chainIds = new Set(CHAIN_EVENTS.map(e=>e.eventId));
 export const SAVE_KEY = 'terra.cogitator.v1';
 export const KEYS = ['logistics','stability','military','faith'];
 export const date = turn => String(Math.floor(turn/4)+1).padStart(3,'0')+'.M42 · 第'+(turn%4+1)+'季度';
 
-function eligible(e, s) {
-  return (e.requiredFlags || []).every(f => s.flags.includes(f)) &&
+function eligible(e, {empire,lord}) {
+  return (e.requiredWorldFlags || []).every(f => empire.worldFlags.includes(f)) &&
+    (e.requiredPersonalFlags || []).every(f => lord.personalFlags.includes(f)) &&
     Object.entries(e.conditions || {}).every(([key,{min=0,max=100}]) =>
-      s.stats[key] >= min && s.stats[key] <= max);
+      lord.stats[key] >= min && lord.stats[key] <= max);
 }
 
 function draw(s, random) {
-  s.queue.sort((a,b) => a.due-b.due);
-  const ids = [];
-  s.queue = s.queue.filter(({eventId,due}) => {
-    if (due > s.turn || ids.length === 3 || ids.includes(eventId)) return true;
-    ids.push(eventId);
+  const {empire,lord} = s;
+  empire.delayedQueue.sort((a,b) => a.due-b.due);
+  const files = [];
+  const drawn = id => files.some(f=>f.eventId===id);
+  empire.delayedQueue = empire.delayedQueue.filter(({eventId,due}) => {
+    if (due > empire.turn || files.length === 3 || drawn(eventId)) return true;
+    files.push({eventId,due,choice:null});
     return false;
   });
-  const pool = BASE_EVENTS.filter(e => eligible(e,s) && !s.recent.includes(e.eventId));
-  while (ids.length < 3) {
-    const [e] = pool.splice(Math.floor(random()*pool.length),1);
-    ids.push(e.eventId);
+  const eligibleBase = BASE_EVENTS.filter(e=>eligible(e,s));
+  while (files.length < 3) {
+    let pool = eligibleBase.filter(e=>!lord.seenBaseEventIds.includes(e.eventId));
+    if (!pool.length) {
+      // 一轮用尽再洗牌，保留最近十二份以避免跨轮立刻重抽。
+      lord.seenBaseEventIds = lord.seenBaseEventIds.slice(-12);
+      pool = eligibleBase.filter(e=>!lord.seenBaseEventIds.includes(e.eventId) && !drawn(e.eventId));
+    }
+    const {eventId} = pool[Math.floor(random()*pool.length)];
+    files.push({eventId,choice:null});
+    lord.seenBaseEventIds.push(eventId);
   }
-  s.recent = [...s.recent,...ids].slice(-12);
-  s.files = ids.map(eventId => ({eventId, choice:null}));
+  s.files = files;
+}
+
+export function startingStats(origin) {
+  const {modifiers} = originOf(origin);
+  return Object.fromEntries(KEYS.map(k=>[k,BASELINE+modifiers[k]]));
+}
+
+function appoint(person,stats) {
+  return {...person, stats, reignQuarters:1, personalFlags:[], seenBaseEventIds:[]};
 }
 
 export function newGame(random=Math.random) {
-  const s = {turn:0, stats:Object.fromEntries(KEYS.map(k=>[k,50])), flags:[], queue:[],
-    recent:[], log:[], orders:[], cooldowns:{}, edict:null, ending:null};
+  const s = {
+    version:2,
+    empire:{turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
+    lord:appoint(nominees(1,random)[0],Object.fromEntries(KEYS.map(k=>[k,50]))),
+    orders:[], edict:null, ending:null, candidates:[]
+  };
   draw(s, random);
   return s;
 }
 
-function apply(s, action) {
-  for (const [key,delta] of Object.entries(action.effects)) {
-    s.stats[key] = Math.max(0, Math.min(100, s.stats[key]+delta));
-  }
-  s.ending = KEYS.find(k=>s.stats[k]===0) || null;
-  if (s.ending) return;
-  s.flags = [...new Set([...s.flags,...action.flags || []])];
-  if (action.triggerAfter) {
-    const {eventId, delayTurns} = action.triggerAfter;
-    s.queue.push({eventId, due:s.turn+delayTurns});
-  }
+function fall(s,key,random) {
+  const {empire,lord} = s;
+  s.ending = key;
+  const record = {
+    name:lord.name, office:originOf(lord.origin).title, reignQuarters:lord.reignQuarters,
+    turn:empire.turn, key, ...ENDINGS[key]
+  };
+  empire.deadLordsHistory.push(record);
+  empire.log.unshift({turn:empire.turn, orders:[...s.orders, lord.name+' 殉职 · '+record.title]});
+  // 已送达但未签批的追报仍须由下任处置，保留原到期次序。
+  const pending = s.files.filter(f=>f.choice===null && chainIds.has(f.eventId));
+  empire.delayedQueue.unshift(...pending.map(f=>({eventId:f.eventId,due:f.due ?? empire.turn})));
+  s.candidates = nominees(3,random);
 }
 
-export function decide(s, id, index) {
+function apply(s, action, random) {
+  const {empire,lord} = s;
+  for (const [key,delta] of Object.entries(action.effects)) {
+    lord.stats[key] = Math.max(0, Math.min(100, lord.stats[key]+delta));
+  }
+  empire.worldFlags = [...new Set([...empire.worldFlags,...(action.worldFlags || [])])];
+  lord.personalFlags = [...new Set([...lord.personalFlags,...(action.personalFlags || [])])];
+  if (action.triggerAfter) {
+    const {eventId, delayTurns} = action.triggerAfter;
+    empire.delayedQueue.push({eventId, due:empire.turn+delayTurns});
+  }
+  const key = KEYS.find(k=>lord.stats[k]===0);
+  if (key) fall(s,key,random);
+}
+
+export function decide(s, id, index, random=Math.random) {
   const file = s.files.find(f => f.eventId === id);
   const e = EVENTS.get(id);
   if (s.ending || !file || file.choice !== null || !Number.isInteger(index) || !e.choices[index]) return false;
   file.choice = index;
   const action = e.choices[index];
   s.orders.push(e.title+' · '+action.label);
-  apply(s, action);
+  apply(s, action, random);
   return true;
 }
 
-export const remaining = (s,id) => Math.max(0,(s.cooldowns[id] || 0)-s.turn);
-export function enact(s,id) {
+export const remaining = ({empire},id) => Math.max(0,(empire.cooldowns[id] || 0)-empire.turn);
+export function enact(s,id,random=Math.random) {
   const edict = GLOBAL_EDICTS.find(e => e.id === id);
   if (!edict || s.ending || s.edict || remaining(s,id)) return false;
   s.edict = id;
-  s.cooldowns[id] = s.turn + edict.cooldown;
+  s.empire.cooldowns[id] = s.empire.turn + edict.cooldown;
   s.orders.push('颁令 · '+edict.title);
-  apply(s,edict);
+  apply(s,edict,random);
   return true;
+}
+
+function nextQuarter(s,random) {
+  s.orders = [];
+  s.edict = null;
+  s.empire.turn++;
+  draw(s, random);
 }
 
 export const ready = s => !s.ending && s.files.every(f=>f.choice !== null);
 export function advance(s, random=Math.random) {
   if (!ready(s)) return false;
-  s.log.unshift({turn:s.turn, orders:s.orders, review:s.turn%4===3 ? assessment(s.stats) : null});
-  s.log.length = Math.min(s.log.length,80);
-  s.orders = [];
-  s.edict = null;
-  s.turn++;
-  draw(s, random);
+  const {empire,lord} = s;
+  const key = originOf(lord.origin).bonus;
+  lord.stats[key] = Math.min(100,lord.stats[key]+1);
+  empire.log.unshift({turn:empire.turn, orders:s.orders, review:empire.turn%4===3 ? assessment(lord.stats) : null});
+  lord.reignQuarters++;
+  nextQuarter(s,random);
   return true;
+}
+
+export function succeed(s,index,random=Math.random) {
+  if (!s.ending || !Number.isInteger(index) || !s.candidates[index]) return false;
+  const person = s.candidates[index];
+  s.lord = appoint(person,startingStats(person.origin));
+  s.candidates = [];
+  s.ending = null;
+  nextQuarter(s,random);
+  s.empire.log.unshift({turn:s.empire.turn, orders:[originOf(person.origin).title+' · '+person.name+' 接掌印玺']});
+  return true;
+}
+
+// 保留旧键，首次正常渲染时以 version:2 覆盖原单槽，硬重置后不会复活旧档。
+function migrate(old) {
+  const {turn,flags,queue,log,cooldowns,stats,recent,files,orders,edict,ending} = old;
+  const lord = appoint(nominees(1,Math.random)[0],stats);
+  lord.reignQuarters = turn+1;
+  lord.seenBaseEventIds = recent.filter(id=>!chainIds.has(id));
+  const s = {
+    version:2, empire:{turn,worldFlags:flags,delayedQueue:queue,log,cooldowns,deadLordsHistory:[]},
+    lord,files,orders,edict,ending,candidates:[]
+  };
+  if (ending) fall(s,ending,Math.random);
+  return s;
+}
+
+function valid(s) {
+  const {empire,lord,files,candidates,ending} = s;
+  const person = p=>typeof p.name==='string' && originOf(p.origin);
+  const dead = empire.deadLordsHistory;
+  return s.version===2 && Number.isInteger(empire.turn) && empire.turn>=0 &&
+    person(lord) && Number.isInteger(lord.reignQuarters) && lord.reignQuarters>0 &&
+    KEYS.every(k=>Number.isInteger(lord.stats[k]) && lord.stats[k]>=0 && lord.stats[k]<=100) &&
+    Array.isArray(files) && files.length===3 && files.every(f=>EVENTS.has(f.eventId) &&
+      (f.choice===null || (Number.isInteger(f.choice) && EVENTS.get(f.eventId).choices[f.choice]))) &&
+    empire.delayedQueue.every(q=>chainIds.has(q.eventId) && Number.isInteger(q.due)) && empire.cooldowns &&
+    [s.orders,empire.worldFlags,lord.personalFlags,lord.seenBaseEventIds,dead,candidates].every(Array.isArray) &&
+    empire.log.every(l=>Array.isArray(l.orders)) &&
+    ending===(KEYS.find(k=>!lord.stats[k])||null) &&
+    (!ending || dead.at(-1)?.key===ending) &&
+    candidates.length===(ending?3:0) && candidates.every(person) &&
+    new Set(candidates.map(p=>p.origin)).size===candidates.length;
 }
 
 export function save(s) {
@@ -92,14 +183,11 @@ export function save(s) {
 }
 export function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && Number.isInteger(s.turn) && s.turn>=0 &&
-      KEYS.every(k=>Number.isInteger(s.stats[k]) && s.stats[k]>=0 && s.stats[k]<=100) &&
-      s.files.length===3 && s.files.every(f=>EVENTS.has(f.eventId) &&
-        (f.choice===null || EVENTS.get(f.eventId).choices[f.choice])) &&
-      s.queue.every(q=>EVENTS.has(q.eventId)) && s.cooldowns &&
-      [s.orders,s.flags,s.recent,s.log].every(Array.isArray) &&
-      s.log.every(l=>Array.isArray(l.orders)) && s.ending===(KEYS.find(k=>!s.stats[k])||null)) return s;
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (raw) {
+      const s = raw.version===undefined ? migrate(raw) : raw;
+      if (valid(s)) return s;
+    }
   } catch { /* 禁止存储或旧卷宗损坏时仍允许游玩。 */ }
   return newGame();
 }
