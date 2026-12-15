@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0d0c">
+<link rel="icon" href="data:,">
+<title>神圣泰拉：高领主沉思者终端</title>
+<link rel="stylesheet" href="css/terminal.css">
+<script type="module" src="js/ui.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="mast">
+      <div id="crest"></div>
+      <div class="brand"><h1>神圣泰拉<span>：</span>高领主沉思者终端</h1>
+        <small>HIGH LORD OF TERRA · COGITATOR TERMINAL</small></div>
+      <div id="sync" role="status"></div>
+      <div id="date"></div>
+      <button id="settings" aria-label="终端设置" title="终端设置"></button>
+    </div>
+    <div id="stats" aria-live="polite"></div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="hall">
+    <div class="heading"><h2 id="hallTitle">星语厅待批公文</h2><span id="count"></span></div>
+    <div id="files"></div>
+    <button id="advance" class="primary"></button>
+  </section>
+  <aside>
+    <details id="cabinet" open>
+      <summary><h2>高领主全局政令</h2><span id="quota"></span></summary>
+      <div id="edicts"></div>
+    </details>
+    <details id="history" open>
+      <summary><h2>帝国编年史</h2><small>CHRONICLE</small></summary>
+      <div id="logs" tabindex="0"></div>
+    </details>
+  </aside>
+  <section id="ending" hidden></section>
+</main>
+<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.0</footer>
+<dialog aria-labelledby="dialogTitle"></dialog>
+</body></html>
