@@ -1,3 +1,4 @@
+import { ENDINGS } from './endings.js';
 import { RELICS } from './relics.js';
 import { packs } from './pack-registry.js';
 import { DROP, PURGE } from './factions.js';
@@ -202,7 +203,9 @@ for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVEN
       throw Error('无效概率分支 '+e.eventId);
     return pool;
   });
-  for(const {grantRelicId} of [e,...e.choices,...outcomes]) {
+  for(const {grantRelicId,fatalEnding} of [e,...e.choices,...outcomes]) {
+    if(fatalEnding!==undefined && (!e.isCataclysm || !Object.hasOwn(ENDINGS,fatalEnding)))
+      throw Error('无效危机死因 '+fatalEnding+' · '+e.eventId);
     if(grantRelicId!==undefined && (!RELICS.has(grantRelicId) || RELICS.get(grantRelicId).milestone))
       throw Error('未知或档案馆专属圣物 '+grantRelicId+' · '+e.eventId);
   }

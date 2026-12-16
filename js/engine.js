@@ -36,6 +36,7 @@ export const KEYS = ['logistics','stability','military','faith'];
 export const date = turn => String(Math.floor(turn/4)+1).padStart(3,'0')+'.M42 · 第'+(turn%4+1)+'季度';
 
 export function eligible(e, {empire,lord}) {
+  if(e.isCataclysm && empire.turn<6) return false;
   return !(e.excludedWorldFlags || []).some(f => empire.worldFlags.includes(f)) &&
     (e.requiredWorldFlags || []).every(f => empire.worldFlags.includes(f)) &&
     (e.requiredPersonalFlags || []).every(f => lord.personalFlags.includes(f)) &&
@@ -57,18 +58,27 @@ function draw(s, random) {
     files.push({eventId,due,choice:null});
     return false;
   });
+  // 返航、机构传票、追报优先。每季至多额外抽一次主危机，不改变三个席位。
   const eligibleBase = BASE_EVENTS.filter(e=>eligible(e,s));
-  while (files.length < 3) {
-    let pool = eligibleBase.filter(e=>!lord.seenBaseEventIds.includes(e.eventId));
-    if (!pool.length) {
-      // 一轮用尽再洗牌，保留最近十二份以避免跨轮立刻重抽。
-      lord.seenBaseEventIds = lord.seenBaseEventIds.slice(-12);
-      pool = eligibleBase.filter(e=>!lord.seenBaseEventIds.includes(e.eventId) && !drawn(e.eventId));
+  const ordinary = eligibleBase.filter(e=>!e.isCataclysm);
+  const crises = eligibleBase.filter(e=>e.isCataclysm);
+  function pick(deck,keep) {
+    let pool=deck.filter(e=>!lord.seenBaseEventIds.includes(e.eventId));
+    if(!pool.length) {
+      // 两种公文各自洗牌。保留最近读过的卷宗，避免一类抽完让另一类提前重抽。
+      const ids=new Set(deck.map(e=>e.eventId));
+      const recent=lord.seenBaseEventIds.filter(id=>ids.has(id)).slice(-keep);
+      if(recent.length===ids.size) recent.shift();
+      lord.seenBaseEventIds=lord.seenBaseEventIds.filter(id=>!ids.has(id) || recent.includes(id));
+      pool=deck.filter(e=>!recent.includes(e.eventId) && !drawn(e.eventId));
     }
-    const {eventId} = pool[Math.floor(random()*pool.length)];
+    const {eventId}=pool[Math.floor(random()*pool.length)];
     files.push({eventId,choice:null});
     lord.seenBaseEventIds.push(eventId);
   }
+  if(files.length<3 && crises.length && !files.some(f=>EVENTS.get(f.eventId).isCataclysm) &&
+      random()<era(empire.turn).crisisChance) pick(crises,4);
+  while(files.length<3) pick(ordinary,12);
   s.files = files;
   drawRoutine(s,random);
 }
@@ -132,9 +142,9 @@ function doom(empire) {
   return !empire.throneStability?'night':!empire.segmentums.solar.stability?'ruin':null;
 }
 
-function checkEnding(s,random,settled) {
+function checkEnding(s,random,settled,fatalEnding) {
   const {lord,empire}=s;
-  const key=mindEnding(lord) ?? KEYS.find(k=>lord.stats[k]===0);
+  const key=fatalEnding ?? mindEnding(lord) ?? KEYS.find(k=>lord.stats[k]===0);
   // 中途殉职也跨过本季，全局衰减须且仅须结算一次。
   if(key && !settled && !doom(empire)) closeWorld(s);
   const end=doom(empire);
@@ -192,7 +202,7 @@ function resolve(s,action,order,random,file,event) {
   const delta=changes(s,before,known);
   record(s,file,order,region,action.report ? action.report+' · '+delta : delta,event?.title);
   s.lastDecision=file?.eventId??null;
-  checkEnding(s,random,false);
+  checkEnding(s,random,false,action.fatalEnding);
   award(s,{throne:before.throne});
 }
 
@@ -361,6 +371,18 @@ function migrate(raw) {
   return s;
 }
 
+// 无需伪造支柱归零。仅接受末次批示确实可能造成且已记入本季殉职录的死因。
+function directDeath(s) {
+  const last=s.empire.deadLordsHistory.at(-1);
+  if(!s.ending || last?.turn!==s.empire.turn || last.key!==s.ending) return;
+  const event=EVENTS.get(s.lastDecision);
+  if(!event?.isCataclysm) return;
+  const file=s.files.find(f=>f.eventId===s.lastDecision);
+  const action=event.choices[file?.choice];
+  if(action?.fatalEnding===s.ending || action?.randomOutcomes?.some(o=>o.fatalEnding===s.ending))
+    return s.ending;
+}
+
 export function valid(s) {
   const {empire,lord,files,candidates,ending} = s;
   const person = p=>typeof p.name==='string' && originOf(p.origin);
@@ -378,7 +400,7 @@ export function valid(s) {
     empire.delayedQueue.every(q=>chainIds.has(q.eventId) && Number.isInteger(q.due)) && empire.cooldowns &&
     [s.orders,empire.worldFlags,lord.personalFlags,lord.seenBaseEventIds,dead,candidates].every(Array.isArray) &&
     empire.log.every(l=>Array.isArray(l.orders)) &&
-    ending===(end ?? mindEnding(lord) ?? KEYS.find(k=>!lord.stats[k]) ?? null) &&
+    ending===(end ?? directDeath(s) ?? mindEnding(lord) ?? KEYS.find(k=>!lord.stats[k]) ?? null) &&
     (!ending || end || dead.at(-1)?.key===ending) &&
     candidates.length===(ending && !end?3:0) && candidates.every(person) &&
     new Set(candidates.map(p=>p.origin)).size===candidates.length;

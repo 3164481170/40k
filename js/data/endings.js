@@ -43,3 +43,14 @@ for (const [god,[title,opening,epitaph]] of Object.entries(descent)) {
   ENDINGS['fallen_'+god]={title,epitaph,god,
     cause:opening+'灰骑士泰坦分队紧急空降，净化议事厅。你的姓名与所有目击证词一并付之一炬。'};
 }
+
+ENDINGS.patriarch = {
+  title:'议席下的第四只手',
+  cause:'基因窃取者族长从御前席下现身。卫士撞开议事厅时，你的手还握着印玺。另有三只手扶着它，在赦免令上盖了最后一章。',
+  epitaph:'缺席表决一事，经查确有不可抗力。'
+};
+ENDINGS.frontline = {
+  title:'阅兵台上的空披风',
+  cause:'你亲赴哗变军团宣读赦令。第一排士兵刚刚跪下，一声枪响便截断了演说。以后每次公播，军务部都把那一声换成掌声。',
+  epitaph:'此人终于与士卒同领一份抚恤。'
+};

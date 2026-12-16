@@ -28,7 +28,14 @@ let state = load();
 let active;
 let previous = {};
 let lastAudio;
-document.addEventListener('click',unlockAudio,true);
+let interacted=false;
+document.addEventListener('click',event=>{
+  unlockAudio();
+  // 读档即展开时，等浏览器允许发声。主动静音优先。
+  if(!interacted && !state.ending && EVENTS.get(active)?.isCataclysm &&
+    !event.target.closest('#sound')) play('alarm');
+  interacted=true;
+},true);
 function soundLabel() {
   $('#sound').textContent='终端蜂鸣：'+(soundEnabled()?'开':'关');
   $('#sound').setAttribute('aria-pressed',String(soundEnabled()));
@@ -112,6 +119,15 @@ function replyText(e) {
   return `<p class="legend-reply">${state.empire.worldFlags.includes(flag)?yes:no}</p>`;
 }
 
+const crisisBadge=`<span class="crisis-badge">
+  <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M10 2h12l8 8v12l-8 8H10l-8-8V10zM2 16h5m18 0h5"/>
+    <path fill="currentColor" stroke="none" d="M13 7h6l-2 12h-2zm1 14h4v4h-4z"/>
+  </svg>最高级灭绝警报 · 帝国存亡危机</span>`;
+function openFile(id) {
+  active=id;
+  if(interacted && !state.ending && EVENTS.get(id)?.isCataclysm) play('alarm');
+}
 const artwork = new Map();
 function files() {
   const left = state.files.filter(f=>f.choice===null);
@@ -124,9 +140,9 @@ function files() {
     const region=SECTORS[sector];
     const dark=state.empire.segmentums[sector]?.isDarkImperium;
     const origin=region?`<div class="origin ${dark?'noise':''}">${region.name} · ${dark?'星炬黯淡 · ??? 亚空间干扰 · 下季回执':region.detail}</div>`:'';
-    return `<article class="${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
+    return `<article class="${e.isCataclysm?'cataclysm ':''}${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
       <button class="cover" data-id="${eventId}" aria-expanded="${open}">
-        ${legendPlate(e)}
+        ${e.isCataclysm?crisisBadge:''}${legendPlate(e)}
         <canvas aria-hidden="true"></canvas>
         <span class="meta"><em>${done?'已批':INTERVENTIONS.includes(e)?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
         <span class="title">${e.title}</span>${chevron}
@@ -244,7 +260,7 @@ function render() {
 }
 function nextFile() {
   if (!state.files.every(f=>artwork.has(f.eventId))) artwork.clear();
-  active=state.files.find(f=>f.choice===null)?.eventId;
+  openFile(state.files.find(f=>f.choice===null)?.eventId);
   render();
 }
 function reset() {
@@ -310,10 +326,10 @@ $('#files').onclick=event=>{
   const btn=event.target.closest('button');
   if(!btn) return;
   if(btn.dataset.id) {
-    active=active===btn.dataset.id?null:btn.dataset.id;
+    openFile(active===btn.dataset.id?null:btn.dataset.id);
     files();
     if(!active) return;
-    play('relay');
+    if(!EVENTS.get(active).isCataclysm) play('relay');
   } else if(decide(state,active,Number(btn.dataset.index))) {
     reveal(state.files.find(f=>f.eventId===active));
     play('seal');

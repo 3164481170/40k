@@ -763,3 +763,31 @@ article.legend.open{
   #honor b{font-size:16px}
   .relic-tabs button{padding:3px;line-height:1.35}
 }
+
+/* 灭绝警报沿用公文封面，批示后保留警示印记并停止脉冲。 */
+article.cataclysm{border-color:#a73833}
+article.cataclysm:not(.done){animation:cataclysm-pulse 2.3s ease-in-out infinite}
+@keyframes cataclysm-pulse{
+  0%,100%{border-color:#a62f2d;box-shadow:0 0 6px #ae18182e}
+  50%{border-color:#ff8174;box-shadow:0 0 18px #d018185c,0 0 0 1px #b52923}
+}
+.cataclysm .cover{background:linear-gradient(105deg,#2b1516,#171716);padding-top:0}
+.cataclysm .cover canvas{top:auto;bottom:0;height:calc(100% - 40px);filter:sepia(.75) hue-rotate(320deg) saturate(2)}
+.cataclysm .title,.cataclysm .meta{padding-right:19px}
+.cataclysm .cover>svg{top:auto;bottom:30px;color:#ff9282}
+.crisis-badge{
+  display:flex;align-items:center;gap:10px;position:relative;z-index:1;
+  margin:0 -24px 14px;padding:7px 24px;border-bottom:1px solid #b63b34;
+  background:linear-gradient(100deg,#7f1919,#471415 64%,#291112);
+  color:#ffe5cf;font:700 13px/1.5 var(--serif);letter-spacing:2px
+}
+.crisis-badge svg{width:24px;height:24px;color:#ffb29d;flex:none}
+.crisis-badge:after{content:"";flex:1;height:9px;margin-left:8px;background:repeating-linear-gradient(-55deg,#ec716457 0 4px,transparent 4px 9px)}
+@media(max-width:680px){
+  .crisis-badge{margin:0 -13px 10px;padding:7px 12px;gap:6px;font-size:12px;letter-spacing:.5px}
+  .crisis-badge svg{width:20px;height:20px}
+  .cataclysm .cover>svg{bottom:19px}
+}
+@media(prefers-reduced-motion:reduce){
+  article.cataclysm:not(.done){animation:none;border-color:#ff8174}
+}
