@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { newGame, decide, expedite, enact, advance, succeed, eligible, EVENTS, KEYS, load, SAVE_KEY } from '../js/engine.js';
+import { reinforce, newGame, decide, expedite, enact, advance, succeed, eligible, EVENTS, KEYS, load, SAVE_KEY } from '../js/engine.js';
 import { ROUTINE_EVENTS, INTERVENTIONS, BASE_EVENTS, CHAIN_EVENTS } from '../js/data/events.js';
 import { FACTIONS, SECTS, sectFlag } from '../js/data/factions.js';
 import { ORIGINS, originOf } from '../js/data/origins.js';
@@ -154,7 +154,7 @@ test('V2 存档补入机构与速批，不改动原公文和延迟追报',t=>{
     else delete globalThis.localStorage;
   });
   const s=load();
-  assert.equal(s.version,4);
+  assert.equal(s.version,5);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.empire.delayedQueue,old.empire.delayedQueue);
   assert.equal(s.empire.backlog,20);
@@ -195,6 +195,10 @@ test('固定种子连续一千季，跨任期无空缺或重复席位',()=>{
     assert.equal(s.empire.turn,i);
     assert.equal(new Set(s.files.map(f=>f.eventId)).size,3);
     assert.equal(new Set(s.routines.map(f=>f.eventId)).size,2);
+    if(s.empire.segmentums.solar.stability<48) {
+      const supply=s.lord.stats.military>s.lord.stats.logistics?'military':'logistics';
+      assert.ok(reinforce(s,'solar',supply));
+    }
     if(r()<.7) enact(s,pick(GLOBAL_EDICTS).id,r);
     for(const f of s.routines) if(!s.ending && r()<.6) assert.ok(expedite(s,f.eventId,Math.floor(r()*3),r));
     for(const f of s.files) if(!s.ending){

@@ -166,12 +166,13 @@ test('版本 3 迁移保留旧批示与帝国状态，心理防线补默认值',
   const old=newGame(first);
   decide(old,'shard',0);
   old.version=3;
+  for(const k of ['segmentums','reinforced','pendingReports']) delete old.empire[k];
   for(const k of Object.keys(mind())) delete old.lord[k];
   store.set(SAVE_KEY,JSON.stringify(old));
   const s=load();
-  assert.equal(s.version,4);
+  assert.equal(s.version,5);
   assert.deepEqual(s.lord,{...old.lord,...mind()});
-  assert.deepEqual(s.empire,old.empire);
+  for(const [k,v] of Object.entries(old.empire)) assert.deepEqual(s.empire[k],v);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.routines,old.routines);
 });

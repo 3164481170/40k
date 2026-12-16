@@ -1,7 +1,10 @@
+import { soundEnabled, setSound, unlockAudio, play, audioSnapshot, feedback } from './audio.js';
+import { SECTORS, defenseDelta } from './galaxy.js';
+import { initMap, drawMap, resetMap } from './galaxy-ui.js';
 import { allowed, visible } from './warp.js';
 import { renderMind, gazeReport, mindCosts, interventionHint } from './warp-ui.js';
 import { favors, requirements, agencyTags, officePanels } from './office-ui.js';
-import { expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
+import { reinforce, expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
 import { FACTIONS } from './data/factions.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { identity, succession, lineage } from './lineage.js';
@@ -21,6 +24,28 @@ const narrow = matchMedia('(max-width: 899px)');
 let state = load();
 let active;
 let previous = {};
+let lastAudio;
+document.addEventListener('click',unlockAudio,true);
+function soundLabel() {
+  $('#sound').textContent='终端蜂鸣：'+(soundEnabled()?'开':'关');
+  $('#sound').setAttribute('aria-pressed',String(soundEnabled()));
+}
+$('#sound').onclick=()=>{
+  setSound(!soundEnabled());
+  soundLabel();
+  play('relay');
+};
+soundLabel();
+$('#galaxy').open=!narrow.matches;
+initMap((id,resource)=>{
+  if (!resource) {
+    drawMap(state);
+    play('relay');
+  } else if (reinforce(state,id,resource)) {
+    play('seal');
+    render();
+  }
+});
 const chevron = icon('down');
 
 $('#crest').innerHTML = crest;
@@ -46,11 +71,13 @@ function stats() {
   }).join('');
   previous = {...state.lord.stats};
 }
-function impacts(action) {
+function impacts(action,region) {
   const {effects,favor}=action;
+  const n=region?defenseDelta(effects):0;
+  const defense=n?`<span class="${n>0?'up':'loss'}">防线${n>0?'+':''}${n}</span>`:'';
   return '<span class="effects">'+Object.entries(effects).map(([k,v])=>
     `<span class="${v>0?'up':'loss'}">${names[k][1]}${(v>0?'+':'')+v}</span>`
-  ).join('')+favors(favor)+mindCosts(action)+'</span>';
+  ).join('')+favors(favor)+mindCosts(action)+defense+'</span>';
 }
 function legendPlate({legendCharacter,phase}) {
   if(!legendCharacter) return '';
@@ -78,6 +105,9 @@ function files() {
     const e = EVENTS.get(eventId);
     const done = choice!==null, open = active===eventId;
     const follow = CHAIN_EVENTS.includes(e);
+    const region=SECTORS[e.segmentum];
+    const dark=state.empire.segmentums[e.segmentum]?.isDarkImperium;
+    const origin=region?`<div class="origin ${dark?'noise':''}">${region.name} · ${dark?'星炬黯淡 · 亚空间通讯干扰 · 下季回执':region.detail}</div>`:'';
     return `<article class="${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
       <button class="cover" data-id="${eventId}" aria-expanded="${open}">
         ${legendPlate(e)}
@@ -85,13 +115,13 @@ function files() {
         <span class="meta"><em>${done?'已批':INTERVENTIONS.includes(e)?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
         <span class="title">${e.title}</span>${chevron}
       </button>
-      ${open?`<div class="paper">${agencyTags(e,state.empire)}${replyText(e)}<p>${e.text}</p>
+      ${open?`<div class="paper">${origin}${dark?'':agencyTags(e,state.empire)}${replyText(e)}<p>${e.text}</p>
         ${done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
           e.choices.map((c,j)=>{
             if (!visible(state.lord,c)) return '';
             return `<button class="option ${c.minCorruption?'forbidden':''}" data-index="${j}" ${allowed(state,c)?'':'disabled'}>
               <span><b>${'ABCD'[j]}</b>${c.minCorruption?'禁忌低语 · ':''}${c.label}</span>
-              ${requirements(c)}${interventionHint(c)}${impacts(c)}</button>`;
+              ${dark?'<span class="noise">??? · 亚空间杂讯屏蔽</span>':requirements(c)+interventionHint(c)+impacts(c,region)}</button>`;
           }).join('')}
       </div>`:''}</article>`;
   }).join('');
@@ -136,7 +166,10 @@ function history() {
         const verdict=document.createElement('strong');
         verdict.textContent=message.decision;
         line.append(sender,' · '+message.title,verdict);
-      } else line.textContent=message;
+      } else {
+        line.textContent=message;
+        if(String(message).startsWith('暗面回执')) line.className='receipt';
+      }
       block.append(line);
     }
     if(row.review){
@@ -149,6 +182,9 @@ function history() {
   logs.scrollTop=0;
 }
 function render() {
+  const current=audioSnapshot(state);
+  feedback(lastAudio,current);
+  lastAudio=current;
   const saved=save(state);
   $('#sync').textContent = saved?'本机已存档':'无法存档';
   $('#sync').classList.toggle('offline',!saved);
@@ -156,13 +192,20 @@ function render() {
   identity(state);
   renderMind(state.lord);
   const ended=!!state.ending;
-  $('#hall').hidden=$('aside').hidden=ended;
+  $('#galaxy').hidden=$('#hall').hidden=$('aside').hidden=ended;
   $('#ending').hidden=!ended;
   if(ended) {
-    succession(state);
+    if(state.ending==='ruin') {
+      $('#ending').innerHTML=`<div class="obituary">
+        <div class="funeral">${crest}<h2>太阳星域沦陷 · 帝国覆灭</h2></div>
+        <div class="memorial"><p>星炬熄灭了。最后一份求援电报来自黄金王座脚下。书吏依律呈送，却已找不到一枚仍具效力的印玺。</p>
+        <p>泰拉议会不复存在。此时间线已终结，无法继任。</p>
+        <button class="primary" data-restart>销毁时间线 · 开启新纪元</button></div></div>`;
+    } else succession(state);
     window.scrollTo(0,0);
     return;
   }
+  drawMap(state);
   files();
   officePanels(state);
   cabinet();
@@ -175,6 +218,8 @@ function nextFile() {
 }
 function reset() {
   state=newGame();
+  resetMap();
+  lastAudio=undefined;
   $('#routine').open=$('#directory').open=false;
   previous={};
   layout();
@@ -200,6 +245,8 @@ function info(title,body) {
 }
 $('#soul').onclick=()=>info('领主心理防线 · 四神注视',gazeReport(state.lord));
 $('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与腐化条查看四神注视。每季审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
+  <p>点击星图节点，每季可花 8 后勤或军力增援一域，防线最多恢复 22。防线降至 15 会停税并拖累军力，恢复至 30 解围。太阳星域归零即帝国覆灭。</p>
+  <p>暗面电报以 ??? 隐藏数值。批示立即生效，下一季在编年史查收实际变动。</p>
   <p>日常烂账可暂缓。每份未批积压 +9，盖印时超过 80，四项支柱各减 3。焚毁案卷会招致追报。</p>
   <p>常驻议会好感达到 65 可在相关公文请求协助。展开特权机构名录查看各机构的响应条件。</p>
   <p>任一支柱归零，高领主即刻陨落。继任者从下一季执政，接手未结追报与政令冷却。殉职当季计入任期。</p>
@@ -209,6 +256,7 @@ $('#destroy').onclick=()=>confirmOrder('彻底销毁当前帝国时间线',
   '<p>此令将永久抹去历代高领主、殉职录、帝国编年史与全部追报。新纪元将从 001.M42 第 1 季度开始。此操作无法撤销。</p>',
   '确认销毁',reset);
 $('#ending').onclick=event=>{
+  if(event.target.closest('[data-restart]')) return $('#destroy').click();
   const btn=event.target.closest('[data-successor]');
   if (!btn || !succeed(state,Number(btn.dataset.successor))) return;
   previous={};
@@ -222,7 +270,11 @@ $('#files').onclick=event=>{
     active=active===btn.dataset.id?null:btn.dataset.id;
     files();
     if(!active) return;
-  } else if(decide(state,active,Number(btn.dataset.index))) nextFile();
+    play('relay');
+  } else if(decide(state,active,Number(btn.dataset.index))) {
+    play('seal');
+    nextFile();
+  }
   const target=$('.open') || $('#advance');
   if(!state.ending && target.getBoundingClientRect().top < $('header').offsetHeight)
     target.scrollIntoView({block:'start'});
@@ -232,15 +284,16 @@ $('#edicts').onclick=event=>{
   if(!btn || btn.disabled) return;
   const e=GLOBAL_EDICTS.find(item=>item.id===btn.dataset.edict);
   confirmOrder(e.title,`<p>${e.text}</p>${impacts(e)}<p>冷却 ${e.cooldown} 季 · 消耗本季度政令额度</p>`,'颁布政令',()=>{
-    if(enact(state,e.id)) render();
+    if(enact(state,e.id)) { play('seal'); render(); }
   });
 };
 $('#redTape').onclick=event=>{
   const btn=event.target.closest('button[data-slip]');
-  if (btn && expedite(state,btn.dataset.slip,Number(btn.dataset.choice))) render();
+  if (btn && expedite(state,btn.dataset.slip,Number(btn.dataset.choice))) { play('seal'); render(); }
 };
 $('#advance').onclick=()=>{
   if(advance(state)) {
+    play('seal');
     nextFile();
     window.scrollTo(0,0);
   }

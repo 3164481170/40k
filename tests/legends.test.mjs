@@ -132,7 +132,7 @@ test('传奇低语严格检查腐化，个人印记随继任消失',()=>{
   }
 });
 
-test('驱逐巡察使即使戒备充足也必定触发下季禁军质询',()=>{
+test('驱逐禁军统帅即使戒备充足也必定触发下季禁军质询',()=>{
   const e=EVENTS.get('legend_evt_vigil_4');
   const s=scene(e);
   s.empire.organs.custodes=100;

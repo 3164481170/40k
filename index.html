@@ -18,6 +18,7 @@
         <small>HIGH LORD OF TERRA · COGITATOR TERMINAL</small></div>
       <div id="sync" role="status"></div>
       <div id="date"></div>
+      <button id="sound" aria-pressed="true">终端蜂鸣：开</button>
       <button id="settings" aria-label="终端设置" title="终端设置"></button>
     </div>
     <div class="regency">
@@ -32,6 +33,14 @@
   </div>
 </header>
 <div id="whispers" hidden aria-hidden="true"></div>
+<details id="galaxy" class="wrap">
+  <summary><h2 id="galaxy-title">银河星域全息态势图</h2><span id="sector-status"></span></summary>
+  <div class="map-body">
+    <div id="chart" role="group" aria-label="选择战略星域"></div>
+    <div id="sector-panel" aria-live="polite"></div>
+  </div>
+  <div id="tithe"></div>
+</details>
 <main class="wrap">
   <section id="hall">
     <div class="heading"><h2 id="hallTitle">星语厅待批公文</h2><span id="count"></span></div>
@@ -64,6 +73,6 @@
   </aside>
   <section id="ending" hidden></section>
 </main>
-<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.4</footer>
+<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.5</footer>
 <dialog aria-labelledby="dialogTitle"></dialog>
 </body></html>

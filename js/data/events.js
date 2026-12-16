@@ -66,7 +66,7 @@ const originalBase = [
     ]),
   file('storm', '虚空港务局', '风暴中的归航者',
     '被亚空间风暴吞噬了四百年的运粮船今日归港。谷粒尚温，船员的姓名却全都刻在港口的殉道碑上。', [
-      order('卸粮，追认死者服役', {logistics:12, faith:-12}),
+      order('卸粮，追认死者服役', {logistics:12, faith:-12},{worldFlags:['world_warp_storm']}),
       order('隔离船员，举行安魂弥撒', {faith:8, stability:-10},{favor:{grey_knights:8,ecclesiarchy:6}}),
       PURGE
     ]),
@@ -194,4 +194,19 @@ const ids = new Set();
 for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVENTS]) {
   if (ids.has(e.eventId)) throw Error('重复公文编号 '+e.eventId);
   ids.add(e.eventId);
+}
+
+// 在合并处补齐老卷宗的来源。新包可在事件上直接声明 segmentum。
+const sectors={
+  solar:'shard choir beacon saint ledger audience debt cipher echo bells bureau_evt_seal bureau_evt_queue bureau_evt_lift bureau_evt_veto bureau_evt_vigil bureau_evt_blacklist warp_evt_garden warp_evt_salon warp_evt_mirror legend_evt_cellar',
+  ultramar:'shadow muster waaagh relic march bureau_evt_boots bureau_evt_titheboat bureau_evt_ration warp_evt_frenzy warp_evt_edict warp_evt_hospice legend_evt_green',
+  obscurus:'lock storm pirate tomb bureau_evt_ink bureau_evt_choirmaster bureau_evt_vaults bureau_evt_bell warp_evt_prophets warp_evt_box warp_evt_verdict warp_evt_library warp_evt_drums warp_evt_penitents legend_evt_raiders',
+  tempestus:'harvest strike fuel plague water audit brood refugees bureau_evt_starch bureau_evt_servitors bureau_evt_candles bureau_evt_pensions bureau_evt_wax warp_evt_fever warp_evt_cargo warp_evt_orchard warp_evt_silence',
+  ultima:'house mutiny dowry ransom pilots bureau_evt_sausage bureau_evt_clock bureau_evt_specimen warp_evt_map warp_evt_arena warp_evt_count warp_evt_ink legend_evt_water'
+};
+const byId=new Map(Object.entries(sectors).flatMap(([key,list])=>list.split(' ').map(id=>[id,key])));
+const arcs={forge:'solar',escrow:'ultima',hunger:'ultramar',beacon:'obscurus',convoy:'ultima',vigil:'solar'};
+for(const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS]) {
+  const region=byId.get(e.eventId) ?? arcs[e.eventId.match(/^legend_evt_(\w+)_\d+$/)?.[1]];
+  if(region && !e.segmentum) e.segmentum=region;
 }

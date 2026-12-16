@@ -1,3 +1,5 @@
+import { galaxy, validGalaxy, changeDefense, defenseDelta, quarterBalance, rotateGalaxy, readings, queueReport } from './galaxy.js';
+export { reinforce } from './galaxy.js';
 import { BASE_EVENTS, CHAIN_EVENTS, INTERVENTIONS } from './data/events.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { ENDINGS, assessment } from './data/endings.js';
@@ -57,8 +59,8 @@ function appoint(person,stats) {
 
 export function newGame(random=Math.random) {
   const s = {
-    version:4,
-    empire:{...offices(),turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
+    version:5,
+    empire:{...galaxy(),...offices(),turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
     lord:appoint(nominees(1,random)[0],Object.fromEntries(KEYS.map(k=>[k,50]))),
     orders:[], edict:null, ending:null, candidates:[]
   };
@@ -92,7 +94,7 @@ function fall(s,key,random,settled=false) {
   s.candidates = nominees(3,random);
 }
 
-function apply(s, action, random, settled=false) {
+function apply(s, action, random, settled=false, region) {
   const {empire,lord} = s;
   for (const [key,delta] of Object.entries(action.effects)) {
     lord.stats[key] = Math.max(0, Math.min(100, lord.stats[key]+delta));
@@ -104,6 +106,12 @@ function apply(s, action, random, settled=false) {
   if (action.triggerAfter) {
     const {eventId, delayTurns} = action.triggerAfter;
     empire.delayedQueue.push({eventId, due:empire.turn+delayTurns});
+  }
+  if (region) changeDefense(empire.segmentums[region],defenseDelta(action.effects));
+  if (!empire.segmentums.solar.stability) {
+    s.ending='ruin';
+    empire.log.unshift({turn:empire.turn,orders:[...s.orders,'太阳星域沦陷 · 帝国覆灭']});
+    return;
   }
   const key = mindEnding(lord) ?? KEYS.find(k=>lord.stats[k]===0);
   if (key) fall(s,key,random,settled);
@@ -117,10 +125,14 @@ export function decide(s, id, index, random=Math.random) {
   if (!allowed(s,action)) return false;
   file.choice = index;
   // 固化当时的署名和批示，后续修改事件文案不改变已封存的日志。
-  s.orders.push(e.legendCharacter
+  const order=e.legendCharacter
     ? {kind:'legend',eventId:id,name:e.legendCharacter.name,title:e.title,decision:action.label}
-    : e.title+' · '+action.label);
-  apply(s, action, random);
+    : e.title+' · '+action.label;
+  const dark=s.empire.segmentums[e.segmentum]?.isDarkImperium;
+  const before=dark ? readings(s,e.segmentum) : null;
+  s.orders.push(dark ? e.title+' · ??? 亚空间干扰，回执待收' : order);
+  apply(s,action,random,false,e.segmentum);
+  if(dark) queueReport(s,e.segmentum,order,before);
   return true;
 }
 
@@ -149,6 +161,7 @@ function nextQuarter(s,random) {
   s.orders = [];
   s.edict = null;
   s.empire.turn++;
+  rotateGalaxy(s.empire,random);
   draw(s, random);
 }
 
@@ -157,11 +170,13 @@ export function advance(s, random=Math.random) {
   if (!ready(s)) return false;
   const {empire,lord} = s;
   empire.backlog=projected(s);
-  const effects = {};
+  const {logistics,military}=quarterBalance(empire);
+  const effects = {logistics,military};
+  if (logistics || military) s.orders.push('星域结算 · 后勤 '+(logistics>0?'+':'')+logistics+'，军力 '+military);
   const gazeDelta = {};
   if (empire.backlog>80) {
     s.orders.push('积案溃堤 · 四项支柱各减 '+LEAK);
-    for (const k of KEYS) effects[k]=-LEAK;
+    for (const k of KEYS) effects[k]=(effects[k]??0)-LEAK;
     gazeDelta.nurgle=5;
   }
   if (lord.scandalQuarters>0) {
@@ -181,7 +196,7 @@ export function advance(s, random=Math.random) {
 }
 
 export function succeed(s,index,random=Math.random) {
-  if (!s.ending || !Number.isInteger(index) || !s.candidates[index]) return false;
+  if (!s.ending || s.ending==='ruin' || !Number.isInteger(index) || !s.candidates[index]) return false;
   const person = s.candidates[index];
   const favor={...originOf(person.origin).ties};
   if (s.ending==='treason') {
@@ -197,7 +212,7 @@ export function succeed(s,index,random=Math.random) {
   return true;
 }
 
-// 保留旧键，首次正常渲染时以 version:4 覆盖原单槽，硬重置后不会复活旧档。
+// 保留旧键，首次正常渲染时以 version:5 覆盖原单槽，硬重置后不会复活旧档。
 function migrateLegacy(old) {
   const {turn,flags,queue,log,cooldowns,stats,recent,files,orders,edict,ending} = old;
   const lord = appoint(nominees(1,Math.random)[0],stats);
@@ -222,6 +237,20 @@ function migrate(raw) {
     Object.assign(s.lord,mind());
     s.version=4;
   }
+  if (s.version===4) {
+    Object.assign(s.empire,galaxy());
+    // V1.4 的历史记录保存了人物名与批示快照。只改署名和改称的选项。
+    for(const orders of [s.orders,...s.empire.log.map(row=>row.orders)]) {
+      for(const item of orders) {
+        if (item?.kind!=='legend') continue;
+        const event=EVENTS.get(item.eventId);
+        if(event?.legendCharacter) item.name=event.legendCharacter.name;
+        if(item.eventId==='legend_evt_vigil_4' && item.decision==='封存调查，驱逐巡察使')
+          item.decision=event.choices[1].label;
+      }
+    }
+    s.version=5;
+  }
   return s;
 }
 
@@ -229,7 +258,8 @@ function valid(s) {
   const {empire,lord,files,candidates,ending} = s;
   const person = p=>typeof p.name==='string' && originOf(p.origin);
   const dead = empire.deadLordsHistory;
-  return s.version===4 && validMind(lord) && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
+  const ruin=empire.segmentums.solar.stability===0;
+  return s.version===5 && validGalaxy(empire) && validMind(lord) && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
     person(lord) && Number.isInteger(lord.reignQuarters) && lord.reignQuarters>0 &&
     KEYS.every(k=>Number.isInteger(lord.stats[k]) && lord.stats[k]>=0 && lord.stats[k]<=100) &&
     Array.isArray(files) && files.length===3 && files.every(f=>EVENTS.has(f.eventId) &&
@@ -237,9 +267,9 @@ function valid(s) {
     empire.delayedQueue.every(q=>chainIds.has(q.eventId) && Number.isInteger(q.due)) && empire.cooldowns &&
     [s.orders,empire.worldFlags,lord.personalFlags,lord.seenBaseEventIds,dead,candidates].every(Array.isArray) &&
     empire.log.every(l=>Array.isArray(l.orders)) &&
-    ending===(mindEnding(lord) ?? KEYS.find(k=>!lord.stats[k]) ?? null) &&
-    (!ending || dead.at(-1)?.key===ending) &&
-    candidates.length===(ending?3:0) && candidates.every(person) &&
+    ending===(ruin?'ruin':mindEnding(lord) ?? KEYS.find(k=>!lord.stats[k]) ?? null) &&
+    (!ending || ruin || dead.at(-1)?.key===ending) &&
+    candidates.length===(ending && !ruin?3:0) && candidates.every(person) &&
     new Set(candidates.map(p=>p.origin)).size===candidates.length;
 }
 

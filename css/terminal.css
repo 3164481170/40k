@@ -479,3 +479,90 @@ article.legend.open{
   .legend .cover>svg{bottom:24px}
   .legend .title{padding-right:16px}
 }
+
+/* 星炬航道与战略增援 */
+#sound{font-size:13px;min-height:42px;white-space:nowrap;color:var(--bright)}
+#sound[aria-pressed=false]{color:#a69f91}
+#sound:hover{color:#fff0bf}
+#galaxy{margin-top:18px}
+#galaxy summary{min-height:50px}
+#galaxy summary:after{content:"＋";color:var(--gold)}
+#galaxy[open] summary:after{content:"－"}
+#sector-status span{white-space:nowrap}
+#sector-status span+span{margin-left:8px;border-left:1px solid var(--line);padding-left:8px}
+#sector-status{margin-left:auto;font:13px/1.5 var(--mono),sans-serif;color:#8bdab1;text-align:right}
+#sector-status.loss{color:#ff9f8f}
+.map-body{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr)}
+#chart{position:relative;min-height:230px;isolation:isolate;background:radial-gradient(ellipse,#17302b,#071210 75%);overflow:hidden}
+.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.sky .jammed{stroke:#e495ef;stroke-dasharray:3 9;stroke-width:2.4}
+.sector{position:absolute;transform:translate(-50%,-50%);display:grid;gap:4px;line-height:1.2;
+  width:136px;padding:8px 11px;border:1px solid #628575;background:#0a1512eb;color:#d5e4d6;box-shadow:0 2px 12px #0009}
+.sector:before,.sector:after{content:"";position:absolute;width:7px;height:7px;border:solid currentColor}
+.sector:before{left:-2px;top:-2px;border-width:2px 0 0 2px}
+.sector:after{right:-2px;bottom:-2px;border-width:0 2px 2px 0}
+.node-name{display:flex;align-items:center;justify-content:space-between;gap:13px;font-size:14px}
+.node-name b{font:700 16px/1 var(--mono)}
+.wall{display:block;width:100%;height:3px;background:#415349}
+.wall i{display:block;height:100%;background:#74dea8;box-shadow:0 0 6px #6bfdab66}
+.signal{color:#8dc6a3;font-size:11px;letter-spacing:1px}
+.sector.cut{border-color:#d891fc;animation:jam 2s ease-in-out infinite alternate}
+.sector.cut .signal,.noise,#logs .receipt{color:#e1acf8}
+@keyframes jam{to{box-shadow:0 0 0 5px #d080ff30,0 0 24px #c989ff99}}
+.sector.siege .wall i{background:#ff6751}
+.sector.siege .signal,.sector.siege b{color:#ff9283}
+.sector:hover,.sector[aria-pressed=true]{border-color:var(--gold);background:#2a2415;color:#fadd99;box-shadow:0 0 18px #ffc25947}
+#sector-panel{padding:14px 22px;background:linear-gradient(115deg,#1e241f,#141715);border-left:1px solid var(--line);display:grid;align-content:center;gap:7px;font-size:13px}
+#sector-panel h3{margin:0;font:700 20px var(--serif);color:var(--bright);display:flex;align-items:center;gap:12px}
+#sector-panel small{color:#cab891}
+.sector-info{color:#9dd1b1}
+#sector-panel>b{color:var(--bright);margin-top:4px;border-top:1px solid #554a34;padding-top:8px;letter-spacing:1px}
+.aid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.aid button{border:1px solid #846939;min-height:44px;gap:8px;background:linear-gradient(#352f22,#231e15);color:var(--bright);font-size:14px}
+.aid button:hover:enabled{border-color:var(--bright);background:#423926}
+.aid button:disabled{filter:grayscale(.75);opacity:.54}
+#tithe{padding:6px 15px;text-align:center;color:#b7b69d;background:#101613;border-top:1px solid #454633;font-size:12px;letter-spacing:1px}
+.origin{color:#95c8ac;font-size:13px;letter-spacing:1px;margin-bottom:8px}
+.origin.noise,.option .noise{color:#e1acf8}
+.option .noise{font-size:13px;margin-left:auto;letter-spacing:1px}
+@media(max-width:1030px){
+  #sector-panel{padding:12px}
+  .mast{gap:6px}
+  #date{padding-inline:8px;font-size:14px}
+  #sound{font-size:12px}
+}
+@media(max-width:899px){
+  #galaxy{margin-top:12px}
+  #date{white-space:nowrap}
+  .map-body{grid-template-columns:100%}
+  #sector-panel{border-left:none;border-top:1px solid var(--line)}
+  #chart{min-height:250px}
+  #galaxy summary{min-height:46px}
+  #sector-panel h3{font-size:17px}
+}
+@media(max-width:680px){
+  .mast{gap:0 6px}
+  #date{justify-self:start}
+  #sound{grid-row:2;grid-column:2/4;justify-self:end;min-height:36px}
+  #sync,#sync:not(.offline){grid-column:1/4;justify-self:center;margin:0}
+  #galaxy summary{gap:4px;padding:0 8px}
+  #galaxy-title{font-size:15px;gap:5px;letter-spacing:0;flex:none}
+  #sector-status{font-size:11px;display:flex;flex-wrap:wrap;justify-content:flex-end}
+  .sector{width:105px;padding:8px 5px}
+  .node-name{font-size:13px;gap:8px}
+  .signal{letter-spacing:0}
+  #tithe{font-size:11px;letter-spacing:0;padding:6px 3px}
+}
+@media(max-width:530px){
+  #sync,#sync:not(.offline){grid-column:2/4;justify-self:end;margin-right:90px;letter-spacing:0;gap:3px}
+}
+@media(max-width:355px){
+  #sync:not(.offline){font-size:0}
+  #sync.offline{grid-row:3;margin:0;justify-self:center}
+}
+@media(min-width:681px) and (max-width:750px){
+  .brand small{letter-spacing:.6px;font-size:10px}
+  #crest svg{width:56px}
+  #date{font-size:13px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.sector.cut{animation:none}}
