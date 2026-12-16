@@ -195,7 +195,14 @@ const ids = new Set();
 for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVENTS]) {
   if (ids.has(e.eventId)) throw Error('重复公文编号 '+e.eventId);
   ids.add(e.eventId);
-  for(const {grantRelicId} of [e,...e.choices]) {
+  const outcomes=e.choices.flatMap(({randomOutcomes:pool})=>{
+    if(pool===undefined) return [];
+    if(!Array.isArray(pool) || pool.length<2 || pool.some(o=>
+      !Number.isSafeInteger(o.weight) || o.weight<=0 || !o.effects || !o.report?.trim()))
+      throw Error('无效概率分支 '+e.eventId);
+    return pool;
+  });
+  for(const {grantRelicId} of [e,...e.choices,...outcomes]) {
     if(grantRelicId!==undefined && (!RELICS.has(grantRelicId) || RELICS.get(grantRelicId).milestone))
       throw Error('未知或档案馆专属圣物 '+grantRelicId+' · '+e.eventId);
   }

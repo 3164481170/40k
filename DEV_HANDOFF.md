@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 8
+# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 9 内容增补
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 59 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 64 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -86,7 +86,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-本轮共 103 份常规公文、35 份延迟追报、4 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+全库共 202 份，含 128 份常规公文、35 份延迟追报、4 份强制公文和 35 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
 1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
@@ -212,7 +212,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## Milestone 5 · 第四十一千年的传奇
 
-`js/data/packs/pack_legends.js` 在静态注册表中加载。六条人物线各含四幕，共 24 份直连公文。另有 4 份独立边境事件。每个开篇与独立事件进入 BASE_EVENTS，二至四幕进入 CHAIN_EVENTS。全库共 152 份，存档版本见双层状态与存档章节。
+`js/data/packs/pack_legends.js` 在静态注册表中加载。六条人物线各含四幕，共 24 份直连公文。另有 4 份独立边境事件。每个开篇与独立事件进入 BASE_EVENTS，二至四幕进入 CHAIN_EVENTS。全库数量见扩展包自动注册章节，存档版本见双层状态与存档章节。
 
 ### 人物铭牌与日志
 
@@ -453,6 +453,93 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 - `restoreTablet(snapshot,current)` 经确认后替换时间线和音效。永久圣物、成就分别取并集，殉职和远征次数各取较大值，防止同一码重复累计。合并达到门槛时补发圣物。只写 `terra.vault.v1`、`terra.archive.v1`、`terra.audio.enabled` 和 `terra.cogitator.v1`，遇写入失败按反序恢复已写键。
 - 全部计算、绘图与存储均在本机完成。剪贴板不可用时尝试系统复制，受限时选中文本供手动复制。清除站点数据会丢失全部本机进度，换机或清理前应先在档案馆导出完整晶板并另存。
 - `node --test tests/archive.test.mjs` 覆盖授勋时点、永久计数、专属奖池、旧档追溯、中文晶板、错误校验与写入回滚。浏览器复查授勋提示、音效、圣物供奉、导出 PNG、复制文本、跨会话恢复及超长终局分卷。
+
+
+## Milestone 9 · 银河百态与泰拉无尽烂账增补卷
+
+本次新增 50 份独立公文。两包通过 `js/data/pack-registry.js` 注册，沿用终端 V1.7 的布局、入口与每季度三份重大公文、两份速批的节奏。存档仍为 version 7，晶板仍用 TERRA8。旧事件 ID、选项序号和存储键未改动。已抽到的公文不重抽，换季从扩充后的库中抽取。
+
+### 概率结算与回执
+
+M8 的实际代码只处理固定选项。M9 在 `js/engine.js` 的 `resolve` 入口增加对 `randomOutcomes` 的兼容。重大公文中 14 个选项共 34 个概率分支，速批中 11 个选项共 23 个概率分支。另有 110 个固定选项。两包每个结果都带独立的中文战报。
+
+```json
+{
+  "label": "批准赐色",
+  "effects": {},
+  "backlog": -7,
+  "randomOutcomes": [
+    {"weight": 3, "report": "两塔一致认定御批为褐色，遂缔结停战书，共讨颜料商。", "effects": {"stability": 4, "logistics": -2}, "worldFlags": ["world_redtape2_truce"]},
+    {"weight": 1, "report": "御批在途中褪色。护送御批的第三座塔也参战了。", "effects": {"stability": -4, "logistics": -2}, "gazeDelta": {"khorne": 3}}
+  ]
+}
+```
+
+- 固定选项直接写 `report`。概率选项的 `randomOutcomes` 至少含两项，每项有正整数 `weight`、非空 `report` 和完整 `effects`。概率为该项权重除以总权重。注册时检查分支和圣物引用。
+- 按钮文案与门槛留在父选项。分支只在合法批示后按传入的随机函数抽一次。分支字段按同名字段整体覆盖，未提供的沿用父项。四维、派系、注视度等映射不逐键累加。将不确定的效果和追报放入分支，父项 `effects` 留空。固定动作不额外消耗随机数。
+- 决策迷雾不预告报告、权重、百分比或增减量。预言圣物只提示父项确定的方向。批示后将命中报告与截断后的实际差额一起存入原有 `result` 和日志，未命中的分支不生效。断联时卡片即刻显示，编年史的实报下一季投递。读档、重绘和重复点击不会重掷。
+
+### 包 A · 银河百态与战火众生相
+
+`js/data/packs/pack_grimdark_daily.js` 导出 25 份 BASE_EVENTS。五域各五份，全部可直接抽取。
+
+| 星域 | 新增 eventId |
+| --- | --- |
+| solar | daily_evt_mill、daily_evt_cameo、daily_evt_stair、daily_evt_choir、daily_evt_air |
+| tempestus | daily_evt_gleaning、daily_evt_decade、daily_evt_thumb、daily_evt_orchard、daily_evt_tide |
+| ultima | daily_evt_passage、daily_evt_homestead、daily_evt_wake、daily_evt_ferry、daily_evt_weather |
+| obscurus | daily_evt_excavate、daily_evt_stands、daily_evt_relay、daily_evt_train、daily_evt_orchid |
+| ultramar | daily_evt_colors、daily_evt_harbor、daily_evt_dew、daily_evt_lastpost、daily_evt_mirror |
+
+六条新因果线衔接现有 CHAIN_EVENTS，追报沿用原 ID，不计入新增 50 份。下表为最早送达时间。积压时顺延，继任者接手未结追报。
+
+| 起点 | 批示或命中结果 | 追报 | 间隔 |
+| --- | --- | --- | --- |
+| daily_evt_cameo | 私留水晶瓶 | warp_evt_encore · 第六次返场 | 2 季 |
+| daily_evt_thumb | 拍卖圣骨 | bureau_evt_auction · 欠税人的拇指归来 | 2 季 |
+| daily_evt_orchard | 将患者列作作物 | warp_evt_orchard · 底巢丰收节 | 3 季 |
+| daily_evt_passage | 北家独占航权 | ransom · 独眼者的过路税，两种批示均续接 pilots | 2 季 |
+| daily_evt_excavate | 抄录后墓穴要求接入圣典，权重 3/10 | cipher · 会祈祷的异形算式 | 2 季 |
+| daily_evt_stands | 赠鼓列作军乐器 | warp_evt_drums · 八百万面战鼓 | 1 季 |
+
+| 标记 | 写入来源与用途 |
+| --- | --- |
+| world_daily_mill_charter | daily_evt_mill 查得豁免敕书，解锁 daily_evt_air 第三项 |
+| world_daily_seed_vault | daily_evt_gleaning 发现种库，解锁 daily_evt_lastpost 第三项 |
+| world_daily_homestead | daily_evt_homestead 安置老兵成功，解锁 daily_evt_ferry 第三项 |
+| world_daily_foundry | daily_evt_decade 发现备用铸造厂 |
+| world_daily_thumb_sale | daily_evt_thumb 圣骨成交 |
+| world_daily_north_pass | daily_evt_passage 赐北家独占航权 |
+| personal_daily_patron | daily_evt_cameo 私留拍品 |
+| personal_daily_sower | daily_evt_gleaning 将田垄册封为朝圣路 |
+| personal_daily_listener | daily_evt_orchid 接通烈属等候厅 |
+
+### 包 B · 泰拉无尽烂账增补卷
+
+`js/data/packs/pack_red_tape_vol2.js` 导出 25 份 ROUTINE_EVENTS。速批栏读取 title，整份短呈文同时赋给 title 和 text。各项依次为核准、驳回、焚毁，积压分别减 7、4、15。焚毁复用 `burn:true`，只累计一次既有 `empire.world_bureaucracy_rot`，沿用灰烬追报。未引入新计数器。
+
+| 顺序 | 新增 eventId |
+| --- | --- |
+| 01–05 | redtape2_evt_scarlet、redtape2_evt_greatcoat、redtape2_evt_decimal、redtape2_evt_cottage、redtape2_evt_menu |
+| 06–10 | redtape2_evt_shadow、redtape2_evt_skull、redtape2_evt_stairs、redtape2_evt_tears、redtape2_evt_wedlock |
+| 11–15 | redtape2_evt_horse、redtape2_evt_bread、redtape2_evt_widow、redtape2_evt_rain、redtape2_evt_queue |
+| 16–20 | redtape2_evt_silence、redtape2_evt_boot、redtape2_evt_date、redtape2_evt_tattoo、redtape2_evt_toll |
+| 21–25 | redtape2_evt_sleep、redtape2_evt_ink、redtape2_evt_moon、redtape2_evt_stairsaint、redtape2_evt_stamp |
+
+| 标记 | 写入来源 |
+| --- | --- |
+| world_redtape2_truce | redtape2_evt_scarlet 两塔停战 |
+| world_redtape2_broth | redtape2_evt_menu 真正截获邪教接头人 |
+| world_redtape2_confessions | redtape2_evt_ink 忏悔所被封 |
+| world_redtape2_furnace | redtape2_evt_stamp 炉印获用 |
+| personal_redtape2_landlord | redtape2_evt_cottage 取得草庐地契 |
+| personal_redtape2_dreamer | redtape2_evt_sleep 接收梦中节目单 |
+
+两包的 world 标记由帝国持有，personal 标记随领主更替清空。除表中列明的解锁项外，其余标记记录既成事实，供后续内容引用。追报由 triggerAfter 独立入队，不依赖前任个人标记。
+
+### 验收
+
+执行 `node --test tests/content.test.mjs` 覆盖 135 个选项的 167 种结果、权重分界、实际差额、重复点击、暗面回执、跨代送达和晶板往返。以 M8 提交 `221c29b` 生成在位、待继任、换任三种主档与晶板，验证新版本读取状态一致。Chromium 覆盖 320、390、768 和 1360 像素视口，检查预言圣物、批示前后文案、编年史、刷新及推进季度。
 
 
 ## 下一轮建议

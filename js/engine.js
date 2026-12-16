@@ -169,14 +169,28 @@ function apply(s, action, random, region) {
   if (region) changeDefense(empire.segmentums[region],defenseDelta(action.effects));
 }
 
+// 通过资格和重复批示检查后才抽签。分支覆盖同名字段，保留共用的积压等成本。
+function outcome(action,random) {
+  const pool=action.randomOutcomes;
+  if(!pool) return action;
+  let roll=random()*pool.reduce((sum,o)=>sum+o.weight,0);
+  for(const branch of pool) {
+    roll-=branch.weight;
+    if(roll<0) return {...action,...branch};
+  }
+  return {...action,...pool.at(-1)};
+}
+
 // 先截取实际差额，再处理季度损失和殉职归档，避免把换季成本算进批示。
 function resolve(s,action,order,random,file,event) {
+  action=outcome(action,random);
   const region=file?.region??event?.segmentum;
   if(event?.grantRelicId && !action.grantRelicId) action={...action,grantRelicId:event.grantRelicId};
   const before=readings(s), known=s.unlockedRelicIds.length;
   apply(s,ward(s.lord,action),random,region);
   if(file?.region) receive(s,file);
-  record(s,file,order,region,changes(s,before,known),event?.title);
+  const delta=changes(s,before,known);
+  record(s,file,order,region,action.report ? action.report+' · '+delta : delta,event?.title);
   s.lastDecision=file?.eventId??null;
   checkEnding(s,random,false);
   award(s,{throne:before.throne});
