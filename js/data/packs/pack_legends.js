@@ -94,7 +94,7 @@ arc('hunger',direct('审判官克里普特曼','异端审判庭异形庭（Ordo 
     stage('利维坦的晚餐清单',
       '利维坦的主力触须正沿三十三颗宜居世界逼近。克里普特曼曾签署这些世界的宜居证明，如今把它们按热量排成一列。「请把我的签名从出生证移到死亡证上。」',
       choice('抢运种子库，暂缓灭绝令',{logistics:-12,military:-7},{inquisition:-6,administratum:8},{loyaltyDelta:6}),
-      choice('批准外环灭绝令',{stability:-12,military:12},{inquisition:10,ecclesiarchy:-9},{sect:'xenos',loyaltyDelta:-12,gazeDelta:{khorne:12}})),
+      choice('批准外环灭绝令',{stability:-12,military:12},{inquisition:10,ecclesiarchy:-9},{exterminatus:true,sect:'xenos',loyaltyDelta:-12,gazeDelta:{khorne:12}})),
     stage('正在迁徙的海洋',
       '虫群开始吞噬海水。海床上的城市露出穹顶，失联千年的总督发来求援。审判官说，清单里从未算过这批人。',
       choice('留舰固守，撤离海床居民',{military:-12,logistics:-10,stability:12},{munitorum:-8,astartes:9},{loyaltyDelta:8}),

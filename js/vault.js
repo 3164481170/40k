@@ -39,7 +39,7 @@ export function equip(s,index,id) {
 }
 
 export function grant(s,id) {
-  if(!RELICS.has(id) || s.unlockedRelicIds.includes(id)) return false;
+  if(!RELICS.has(id) || RELICS.get(id).milestone || s.unlockedRelicIds.includes(id)) return false;
   s.unlockedRelicIds.push(id);
   return true;
 }

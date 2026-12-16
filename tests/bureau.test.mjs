@@ -155,7 +155,7 @@ test('V2 存档补入机构与速批，不改动原公文和延迟追报',t=>{
     else delete globalThis.localStorage;
   });
   const s=load();
-  assert.equal(s.version,6);
+  assert.equal(s.version,7);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.empire.delayedQueue,old.empire.delayedQueue);
   assert.equal(s.empire.backlog,20);

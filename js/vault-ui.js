@@ -7,8 +7,8 @@ import { icon } from './icons.js';
 import { play } from './audio.js';
 
 const $=selector=>document.querySelector(selector);
-const symbols={archaeotech:'gear',ecclesiarchy:'faith',crusade:'military',forbidden:'seal'};
-const short=['黄金遗珍','国教圣骸','军团重器','禁忌黑箱'];
+const symbols={archaeotech:'gear',ecclesiarchy:'faith',crusade:'military',forbidden:'seal',archive:'crown'};
+const short=['黄金遗珍','国教圣骸','军团重器','禁忌黑箱','传世圣物'];
 const number=n=>n>0?'+'+n:n;
 
 function describe(e) {
@@ -50,6 +50,10 @@ export function openVault(s,refresh) {
     }).join('');
     const cards=IMPERIAL_RELICS.filter(r=>r.category===tab).map(r=>{
       const known=s.unlockedRelicIds.includes(r.id), worn=chosen.includes(r.id);
+      if(r.milestone && !known) return `<section class="artifact">
+        <h3>${icon('crown')}档案馆封印</h3>
+        <p>御前保管官尚未交出这座圣龛的钥匙。</p>
+        <small>解锁 ${r.milestone} 项成就后启封</small></section>`;
       const source=r.giftFrom?FACTIONS[r.giftFrom][1]+' ≥ 85 献礼或远征':'行商浪人远征';
       return `<section class="artifact ${known?'known':''} ${worn?'worn':''}">
         <h3>${icon(symbols[tab])}${r.name}</h3>
@@ -63,7 +67,7 @@ export function openVault(s,refresh) {
       <div class="altars">${seats}</div>
       <div class="relic-tabs">${tabs}</div>
       <h3 class="vault-sub">${RELIC_CLASSES[tab]} · 收藏跨时间线保留</h3>
-      <div class="artifacts ${tab}">${cards}</div>`;
+      <div class="artifacts ${tab==='archive'?'heirlooms':tab}">${cards}</div>`;
   };
   modal.onclick=event=>{
     const btn=event.target.closest('button');

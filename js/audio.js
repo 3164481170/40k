@@ -1,8 +1,8 @@
 // 所有声音走同一主音量。浏览器不支持或禁止音频时，保留静音游戏。
-const KEY='terra.audio.enabled';
+export const AUDIO_KEY='terra.audio.enabled';
 let ctx,master,noise;
 let enabled=true;
-try { enabled=localStorage.getItem(KEY)!=='off'; } catch {}
+try { enabled=localStorage.getItem(AUDIO_KEY)!=='off'; } catch {}
 
 export const soundEnabled=()=>enabled;
 
@@ -26,7 +26,7 @@ export function unlockAudio() {
 
 export function setSound(on) {
   enabled=!!on;
-  try { localStorage.setItem(KEY,on?'on':'off'); } catch {}
+  try { localStorage.setItem(AUDIO_KEY,on?'on':'off'); } catch {}
   if(on) unlockAudio();
   if(ctx) master.gain.setTargetAtTime(on ? .28 : 0,ctx.currentTime,.006);
 }
@@ -62,6 +62,12 @@ function voice(type,hz,end,gain,length,delay=0,distort=false) {
 }
 
 const cues={
+  honor() {
+    for(const [i,hz] of [261.63,392,523.25].entries()) {
+      voice('sine',hz,hz,.45,.92,i*.11);
+      voice('triangle',hz*2.01,hz*2,.12,.54,i*.11);
+    }
+  },
   relay() {
     voice('noise',2600,0,.75,.038);
     voice('triangle',1080,320,.32,.043);

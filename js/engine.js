@@ -4,9 +4,22 @@ import { arrivals, receive, validFleet, RETURNS } from './expeditions.js';
 import { readings, changes, record } from './receipts.js';
 import { era, decay, throne } from './era.js';
 export { equip } from './vault.js';
-export { launch } from './expeditions.js';
+import { launch as dispatch } from './expeditions.js';
+import { ARCHIVE_KEY, readArchive, validArchive, migrateArchive, award } from './archive.js';
 import { galaxy, validGalaxy, changeDefense, defenseDelta, quarterBalance, rotateGalaxy } from './galaxy.js';
-export { reinforce } from './galaxy.js';
+import { reinforce as support } from './galaxy.js';
+
+export function launch(s,...args) {
+  if(!dispatch(s,...args)) return false;
+  award(s);
+  return true;
+}
+
+export function reinforce(s,...args) {
+  if(!support(s,...args)) return false;
+  award(s);
+  return true;
+}
 import { BASE_EVENTS, CHAIN_EVENTS, INTERVENTIONS } from './data/events.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { ENDINGS, assessment } from './data/endings.js';
@@ -66,17 +79,18 @@ export function startingStats(origin) {
 }
 
 function appoint(person,stats) {
-  return {...person, ...mind(), equippedRelics:[], stats, reignQuarters:1, personalFlags:[], seenBaseEventIds:[]};
+  return {...person, ...mind(), warpQuarters:0, equippedRelics:[], stats, reignQuarters:1, personalFlags:[], seenBaseEventIds:[]};
 }
 
-export function newGame(random=Math.random,known=[]) {
+export function newGame(random=Math.random,known=[],archive) {
   const s = {
-    version:6, unlockedRelicIds:collection(known), heirRelics:[],
-    empire:{...galaxy(),...offices(),throneStability:80,expeditions:[],turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
+    version:7, archive:readArchive(archive), unlockedRelicIds:collection(known), heirRelics:[],
+    empire:{...galaxy(),...offices(),exterminatus:0,throneStability:80,expeditions:[],turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
     lord:appoint(nominees(1,random)[0],Object.fromEntries(KEYS.map(k=>[k,50]))),
     orders:[], edict:null, ending:null, candidates:[]
   };
   draw(s, random);
+  award(s);
   return s;
 }
 
@@ -98,6 +112,7 @@ function fall(s,key,random) {
     if (!empire.worldFlags.includes(SCANDAL_FLAG)) empire.worldFlags.push(SCANDAL_FLAG);
   }
   empire.deadLordsHistory.push(record);
+  if(s.archive) s.archive.martyrs++;
   empire.log.unshift({turn:empire.turn, orders:[...s.orders, record.name+' 殉职 · '+record.title]});
   // 已送达但未签批的追报仍须由下任处置，保留原到期次序。
   const pending = s.files.filter(f=>f.choice===null && chainIds.has(f.eventId));
@@ -142,6 +157,8 @@ function apply(s, action, random, region) {
     const {eventId, delayTurns} = action.triggerAfter;
     empire.delayedQueue.push({eventId, due:empire.turn+delayTurns});
   }
+  if(action.exterminatus) empire.exterminatus++;
+  if(lord.corruption<75) lord.warpQuarters=0;
   if(action.throneDelta) empire.throneStability=throne(empire.throneStability+action.throneDelta);
   if(action.levy) {
     const pool=Object.values(empire.segmentums);
@@ -162,6 +179,7 @@ function resolve(s,action,order,random,file,event) {
   record(s,file,order,region,changes(s,before,known),event?.title);
   s.lastDecision=file?.eventId??null;
   checkEnding(s,random,false);
+  award(s,{throne:before.throne});
 }
 
 export function decide(s, id, index, random=Math.random) {
@@ -236,12 +254,14 @@ export function advance(s, random=Math.random) {
   apply(s,{effects,gazeDelta,favor:passive.favor,corruptionDelta:passive.corruption+era(empire.turn).corruption},random);
   if(known<s.unlockedRelicIds.length) s.orders.push('派系献礼 · '+newGifts(s,known));
   checkEnding(s,random,true);
-  if (s.ending) return true;
+  if (s.ending) { award(s); return true; }
+  if(lord.corruption>=75) lord.warpQuarters++;
   const key = originOf(lord.origin).bonus;
   lord.stats[key] = Math.min(100,lord.stats[key]+1);
   empire.log.unshift({turn:empire.turn, orders:s.orders, review:empire.turn%4===3 ? assessment(lord.stats) : null});
   lord.reignQuarters++;
   nextQuarter(s,random);
+  award(s,{sealed:true});
   return true;
 }
 
@@ -266,10 +286,11 @@ export function succeed(s,index,random=Math.random) {
   const orders=[originOf(person.origin).title+' · '+person.name+' 接掌印玺'];
   if(known<s.unlockedRelicIds.length) orders.push('派系献礼 · '+newGifts(s,known));
   s.empire.log.unshift({turn:s.empire.turn,orders});
+  award(s);
   return true;
 }
 
-// 保留旧键，首次正常渲染时以 version:6 覆盖原单槽，硬重置后不会复活旧档。
+// 保留旧键，首次正常渲染时以 version:7 覆盖原单槽，硬重置后不会复活旧档。
 function migrateLegacy(old) {
   const {turn,flags,queue,log,cooldowns,stats,recent,files,orders,edict,ending} = old;
   const lord = appoint(nominees(1,Math.random)[0],stats);
@@ -316,15 +337,24 @@ function migrate(raw) {
   }
   s.unlockedRelicIds=collection(s.unlockedRelicIds);
   gifts(s);
+  if(s.version===6) {
+    migrateArchive(s);
+    s.version=7;
+  } else {
+    s.archive=readArchive(s.archive);
+    award(s);
+  }
   return s;
 }
 
-function valid(s) {
+export function valid(s) {
   const {empire,lord,files,candidates,ending} = s;
   const person = p=>typeof p.name==='string' && originOf(p.origin);
   const dead = empire.deadLordsHistory;
   const end=doom(empire);
-  return s.version===6 && validSlots(s,lord.equippedRelics) && validSlots(s,s.heirRelics) &&
+  return s.version===7 && validArchive(s.archive) &&
+    [empire.exterminatus,lord.warpQuarters].every(n=>Number.isSafeInteger(n) && n>=0) &&
+    validSlots(s,lord.equippedRelics) && validSlots(s,s.heirRelics) &&
     validFleet(empire) && Number.isInteger(empire.throneStability) && throne(empire.throneStability)===empire.throneStability &&
     validGalaxy(empire) && validMind(lord) && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
     person(lord) && Number.isInteger(lord.reignQuarters) && lord.reignQuarters>0 &&
@@ -343,6 +373,7 @@ function valid(s) {
 export function save(s) {
   try {
     saveCollection(s);
+    localStorage.setItem(ARCHIVE_KEY,JSON.stringify(s.archive));
     localStorage.setItem(SAVE_KEY,JSON.stringify(s));
     return true;
   } catch { return false; }

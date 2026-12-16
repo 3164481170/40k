@@ -36,7 +36,7 @@ export const BASE_EVENTS = [
   file(K,'edict','星区远征庭','一纸灭绝令',
     '某矿业世界拒绝上缴最后一批童工。远征庭递来一份灭绝令，早在叛乱发生前三个月便填妥了日期。刽子手们已在走廊排队领赏。',
     resist('撤销敕令，改派监察官',{stability:9,military:-8}),
-    bargain(K,'批准灭绝令',{faith:8,stability:-9},6,-6,{gazeDelta:{khorne:5},favor:{munitorum:6}})),
+    bargain(K,'批准灭绝令',{faith:8,stability:-9},6,-6,{exterminatus:true,gazeDelta:{khorne:5},favor:{munitorum:6}})),
   file(K,'count','前线伤亡统计署','第八列空格',
     '伤亡表多出一列，标题为「可献者」。前七列的数字越小，第八列就越长。书记官握着笔，问你是否需要一场大捷。',
     resist('焚表，按姓名核对遗属',{stability:7,logistics:-7}),

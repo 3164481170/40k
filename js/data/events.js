@@ -196,8 +196,8 @@ for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVEN
   if (ids.has(e.eventId)) throw Error('重复公文编号 '+e.eventId);
   ids.add(e.eventId);
   for(const {grantRelicId} of [e,...e.choices]) {
-    if(grantRelicId!==undefined && !RELICS.has(grantRelicId))
-      throw Error('未知圣物 '+grantRelicId+' · '+e.eventId);
+    if(grantRelicId!==undefined && (!RELICS.has(grantRelicId) || RELICS.get(grantRelicId).milestone))
+      throw Error('未知或档案馆专属圣物 '+grantRelicId+' · '+e.eventId);
   }
 }
 

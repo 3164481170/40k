@@ -682,3 +682,84 @@ article.legend.open{
   #age b{flex:none}
   .stamps .omen{font-size:11px}
 }
+
+/* 档案馆、授勋横幅与本地晶板 */
+#archive,#archiveHall button{min-height:44px;border:1px solid #74603b;color:var(--bright);gap:8px;padding:6px 14px;background:linear-gradient(#332d20,#211e16)}
+#archive{font:700 17px var(--serif)}
+#archive svg{width:24px;height:24px}
+#archive:hover,#archiveHall button:hover:enabled{background:#473922;border-color:var(--bright)}
+#archiveHall{width:min(920px,95vw);max-height:90dvh;overscroll-behavior:contain;padding:0;scrollbar-color:#826438 #151813;
+ background:radial-gradient(ellipse at 0 0,#302c20,transparent 55%),#101513;box-shadow:0 24px 80px #000a}
+.archive-head{position:sticky;top:0;z-index:1;padding:11px 22px 14px;background:#171b17;border-bottom:1px solid var(--line)}
+#archiveHall #exitHall{border-color:transparent;background:none}
+.archive-nav,.archive-actions:not([hidden]){display:flex;gap:8px;margin-top:10px}
+.archive-nav button,.archive-actions button{flex:1;font-size:14px}
+#archiveHall [aria-pressed=true],#archiveHall #applyRestore{background:linear-gradient(#e8cc95,#b58b4c);color:#211a11;box-shadow:inset 0 0 0 3px #37231247;font-weight:bold}
+#archiveBody{padding:14px 22px 22px}
+.honors-total,.medal>div,.rewards>div,.insignia,#honor:not([hidden]),#volumes{display:flex;align-items:center}
+.honors-total{justify-content:space-between;color:#baa98d;font-size:13px;flex-wrap:wrap;gap:5px}
+.honors-total b{color:#efce93;font:700 18px var(--serif)}
+.rewards,.medals{display:grid;gap:10px;margin-top:14px}
+.rewards{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:16px;border-bottom:1px solid #52432c}
+.rewards>div{justify-content:center;border:1px solid #4b483b;padding:8px 6px;gap:6px;font-size:13px;color:#aaa18c;background:#1d211d;flex-wrap:wrap}
+.rewards b{font-family:var(--serif)}
+.medals{grid-template-columns:repeat(2,minmax(0,1fr))}
+.medal{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:14px;padding:14px;border:1px solid #393e35;background:linear-gradient(120deg,#1e2420,#141716);color:#b1b2a7}
+.medal>div{flex-wrap:wrap;justify-content:space-between;gap:4px}
+.medal b{font:700 16px var(--serif)}
+.medal span:not(.insignia){font-size:11px}
+.medal p{color:#a2a297;margin:0;width:100%;line-height:1.65;font-size:13px}
+#archiveHall .earned{border-color:#92713b;color:#f1d090;background:linear-gradient(120deg,#392f1c,#1f1d16);box-shadow:inset 0 0 0 3px #181710}
+.earned p{color:#ddcaa4}
+.insignia{width:48px;height:48px;margin:auto;color:#777e73;position:relative;isolation:isolate;justify-content:center;flex:none}
+.insignia:before,.insignia:after{content:"";position:absolute;inset:5px;border:1px solid currentColor;transform:rotate(45deg);z-index:-1}
+.insignia:after{transform:none;border-radius:50%;inset:3px;outline:1px dotted currentColor;outline-offset:3px;background:#1c221f}
+.insignia svg{width:23px;height:23px}
+.earned .insignia,#honor .insignia{color:#edc77d;filter:drop-shadow(0 0 6px #e09d3433)}
+.earned .insignia:after,#honor .insignia:after{background:radial-gradient(#624716,#2e1e0c)}
+#honor{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;gap:18px;z-index:10;padding:12px 26px;background:linear-gradient(115deg,#362811,#151613);border:1px solid var(--bright);box-shadow:inset 0 0 0 4px #73593155,0 7px 28px #000b;color:#f0cc83;pointer-events:none}
+#honor b{font:700 19px/1.6 var(--serif)}
+#honor small{letter-spacing:3px;color:#d7b679}
+#archiveBody textarea{width:100%;resize:vertical;min-height:112px;background:#0e1310;border:1px solid #5c5039;font:14px/1.5 var(--mono),sans-serif;color:#add8b5;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+#archiveBody label{display:block;margin-top:22px;color:var(--bright)}
+#archiveBody>button{width:100%}
+#archiveBody [role=status]:not(:empty){font-size:14px;line-height:1.65;color:#c3dcb4;margin-top:12px}
+#chronicle{display:block;width:min(100%,560px);height:auto;margin:16px auto 0;box-shadow:0 6px 24px #0008}
+#volumes{justify-content:center;gap:10px;font-size:12px}
+#volumes:not(:empty){margin-top:12px}
+#archiveHall button:disabled{opacity:.5}
+@media(max-width:1150px){
+  #imperium{gap:6px}
+  #throne{padding:0 8px}
+  #archive,#vault{padding-inline:8px;font-size:15px}
+  #archive{display:grid;grid-template-columns:auto 1fr;gap:0 6px}
+  #archive svg{grid-row:1/3}
+  #age{display:grid;gap:0}
+}
+@media(max-width:899px){
+  #archive svg,#vault svg{display:none}
+  #archive,#vault{grid-template-columns:1fr}
+  .medals{grid-template-columns:100%}
+  #throne{padding:0}
+  .rewards>div{flex-direction:column;gap:3px}
+}
+@media(max-width:700px){
+  #imperium{grid-template-columns:1fr 1fr}
+  #age{grid-column:auto;border:none;align-items:start;justify-content:start}
+  #age span{text-align:left}
+  #throne{justify-content:flex-end}
+  #archive,#vault{display:flex;flex-direction:column;gap:1px;min-height:52px}
+  #imperium #archive span{letter-spacing:1px}
+  #archiveBody,.archive-head{padding:10px}
+  #archiveTitle{font-size:16px;gap:4px}
+  #archiveHall button{font-size:13px;padding:5px 4px}
+  .archive-nav,.archive-actions:not([hidden]),.rewards{gap:5px}
+  .archive-nav button:nth-child(2){flex:1.6}
+  .honors-total,.rewards>div{font-size:11px}
+  .honors-total b{font-size:15px}
+  .medal{grid-template-columns:48px minmax(0,1fr);padding:11px 9px;gap:10px}
+  .medal b{font-size:14px}
+  #honor{padding:10px 14px;gap:12px;font-size:13px}
+  #honor b{font-size:16px}
+  .relic-tabs button{padding:3px;line-height:1.35}
+}

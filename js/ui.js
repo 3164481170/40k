@@ -1,3 +1,4 @@
+import { archiveStatus, openArchive } from './archive-ui.js';
 import { regalia, openVault } from './vault-ui.js';
 import { terminal, powers } from './vault.js';
 import { soundEnabled, setSound, unlockAudio, play, audioSnapshot, feedback } from './audio.js';
@@ -50,6 +51,7 @@ initMap((id,resource)=>{
 },id=>{
   if(launch(state,id)) { play('seal'); render(); }
 });
+$('#archive').onclick=()=>openArchive(state,restore);
 $('#vault').onclick=()=>openVault(state,render);
 let notice;
 function reveal(file) {
@@ -140,7 +142,7 @@ function files() {
       </div>`:''}<div class="result"></div></article>`;
   }).join('');
   showResults('#files .result',state.files);
-  document.querySelectorAll('canvas').forEach((canvas,i)=>{
+  document.querySelectorAll('#files canvas').forEach((canvas,i)=>{
     const id = state.files[i].eventId;
     if (artwork.has(id)) canvas.replaceWith(artwork.get(id));
     else {
@@ -209,6 +211,7 @@ function render() {
   stats();
   identity(state);
   regalia(state);
+  archiveStatus(state);
   renderMind(state.lord);
   const ended=!!state.ending;
   $('#galaxy').hidden=$('#hall').hidden=$('aside').hidden=ended;
@@ -220,6 +223,7 @@ function render() {
         <div class="funeral">${crest}<h2>${night?'泰拉永夜 · 星炬熄灭':'太阳星域沦陷 · 帝国覆灭'}</h2></div>
         <div class="memorial"><p>${night?'黄金王座最后一组线圈冷却。银河彼端，所有领航员同时失去了故乡。':'星炬熄灭了。'}最后一份求援电报来自黄金王座脚下。书吏依律呈送，却已找不到一枚仍具效力的印玺。</p>
         <p>泰拉议会不复存在。此时间线已终结，无法继任。</p>
+        <button class="heir" data-report>生成帝国编年史战报</button>
         <button class="primary" data-restart>销毁时间线 · 开启新纪元</button></div></div>`;
     } else succession(state);
     const result=[...state.files,...state.routines].find(f=>f.result && f.eventId===state.lastDecision);
@@ -244,7 +248,14 @@ function nextFile() {
   render();
 }
 function reset() {
-  state=newGame(Math.random,state.unlockedRelicIds);
+  restore(newGame(Math.random,state.unlockedRelicIds,state.archive));
+}
+function restore(next) {
+  state=next;
+  soundLabel();
+  archiveStatus(state,true);
+  latestLog=undefined;
+  artwork.clear();
   $('#verdict').hidden=true;
   resetMap();
   lastAudio=undefined;
@@ -280,12 +291,13 @@ $('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与�
   <p>日常烂账可暂缓。每份未批积压 +9，盖印时超过 80，四项支柱各减 3。焚毁案卷会招致追报。</p>
   <p>常驻议会好感达到 65 可在相关公文请求协助。展开特权机构名录查看各机构的响应条件。</p>
   <p>任一支柱归零，高领主即刻陨落。继任者从下一季执政，接手未结追报与政令冷却。殉职当季计入任期。</p>
-  <p>本机自动存档。只有销毁时间线才会清除历代记录。</p>`);
+  <p>本机自动存档。进入帝国档案馆可生成战报，或用数据晶板在设备间转移存档。</p>`);
 $('#lineage').onclick=()=>info('泰拉先贤殉职录',lineage(state.empire.deadLordsHistory));
 $('#destroy').onclick=()=>confirmOrder('彻底销毁当前帝国时间线',
-  '<p>此令将永久抹去历代高领主、殉职录、帝国编年史与全部追报。新纪元将从 001.M42 第 1 季度开始。圣物图鉴永久保留。此操作无法撤销。</p>',
+  '<p>此令将永久抹去历代高领主、殉职录、帝国编年史与全部追报。新纪元将从 001.M42 第 1 季度开始。圣物图鉴与档案馆成就永久保留。此操作无法撤销。</p>',
   '确认销毁',reset);
 $('#ending').onclick=event=>{
+  if(event.target.closest('[data-report]')) return openArchive(state,restore,'report');
   if(event.target.closest('[data-heir]')) return $('#vault').click();
   if(event.target.closest('[data-restart]')) return $('#destroy').click();
   const btn=event.target.closest('[data-successor]');

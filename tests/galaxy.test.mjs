@@ -123,7 +123,7 @@ test('版本 4 迁移保留批示、历史与进度，回填现任通讯人名',
   s.orders.push({kind:'legend',eventId:'legend_evt_forge_2',name:'旧署名',decision:'原批复'});
   s.empire.log.push({turn:2,orders:[{kind:'legend',eventId:'legend_evt_vigil_4',decision:'封存调查，驱逐巡察使'}]});
   const restored=readBack(t,s);
-  assert.equal(restored.version,6);
+  assert.equal(restored.version,7);
   assert.equal(restored.empire.turn,17);
   assert.deepEqual(restored.empire.segmentums,fresh().empire.segmentums);
   assert.equal(restored.orders[0].name,'贝利撒留·考尔');

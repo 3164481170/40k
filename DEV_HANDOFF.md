@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.6 · Milestone 7
+# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 8
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 49 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 59 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -15,13 +15,13 @@
 
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
-| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions | 跨领主延续，只有硬重置清除 |
-| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters、equippedRelics | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
-| 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、treason、fallen_ 加神名键、ruin 或 night |
+| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions、exterminatus | 跨领主延续，只有硬重置清除 |
+| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters、equippedRelics、warpQuarters | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
+| 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds、archive | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、treason、fallen_ 加神名键、ruin 或 night |
 
 - turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
-- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:6`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。version 4 补入五域默认值、空回执队列与增援额度。按 eventId 更新当季与历史传奇署名及禁军终幕改称的选项，保留原有决定和追报进度。version 5 补入王座 80、空的远征队与供奉槽、独立图鉴，不追扣过去季度的王座损耗。渲染后覆盖原槽位。
-- 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。未实现跨设备同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
+- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:7`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。version 4 补入五域默认值、空回执队列与增援额度。按 eventId 更新当季与历史传奇署名及禁军终幕改称的选项，保留原有决定和追报进度。version 5 补入王座 80、空的远征队与供奉槽、独立图鉴，不追扣过去季度的王座损耗。version 6 升级时新建档案馆并追溯可核实的成就。渲染后覆盖原槽位。
+- 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。跨设备迁移使用档案馆数据晶板，设备间无自动同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
 - `js/data/edicts.js` 现有十二项政令，包括 shadow_order、三项净化政令与两项王座政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
 
 ## 陨落与继任
@@ -339,7 +339,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ### 收藏与供奉
 
-`js/data/relics.js` 导出 `IMPERIAL_RELICS` 数组及按 id 索引的 RELICS。每类六件。示例为默认解锁的预言圣物。
+`js/data/relics.js` 导出 `IMPERIAL_RELICS` 数组及按 id 索引的 RELICS。常规四类各六件，另有三件档案馆专属圣物。示例为默认解锁的预言圣物。
 
 ```json
 {
@@ -386,7 +386,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 ```
 
 - `js/expeditions.js` 在出发时确定两个可用战报名额之一，due 为当前 turn 加 3–5，roll 为 [0,1) 的奖励抽签值。返航按 due 强插三份额内，随后安排禁军、刺客庭、到期追报、常规事件。若双船与两份传票撞期，刺客庭顺延。未签收队伍继续占位，继任者下一季重新收到战报。
-- 战报使用出发星域的断联与防线规则。任选一项签收时只发一次奖励。roll < 0.75 时从当下未收录池均匀取一件，其余情况或图鉴已满时出发星域 titheYield 永久 +0.5，重开时间线时恢复默认税率。
+- 战报使用出发星域的断联与防线规则。任选一项签收时只发一次奖励。roll < 0.75 时从当下未收录的常规圣物池均匀取一件，其余情况或常规图鉴已满时出发星域 titheYield 永久 +0.5，重开时间线时恢复默认税率。
 
 ### 新增事件与标记
 
@@ -402,8 +402,61 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 `tests/relics.test.mjs` 覆盖迷雾、实际差额、收藏迁移、继任供奉、禁忌代价、时代边界、王座警戒与终局、两种政令、双船返航和全图鉴奖励。另用 Chromium 检查 320、390、768、900、1360 px 视口的图鉴、批示、远征与继任。
 
 
+## Milestone 8 · 泰拉帝国档案馆
+
+### 成就与计数
+
+`js/data/achievements.js` 导出 `ACHIEVEMENTS`。每个对象有稳定的 `id`、中文 `name`、图标键 `icon`、锁定提示 `hint`、达成后显示的 `condition` 以及纯判定函数 `test(state, facts)`。`facts.sealed` 只在同一领主存活盖印时为真。`facts.throne` 是决策前的王座值。添加成就时使用新 ID，并在 `js/icons.js` 中选已有图标。扩展事件仅当选项有 `exterminatus: true` 才计入灭绝令。当前仅 `warp_evt_edict` 和 `legend_evt_hunger_1` 的第二项带此标记，不改变事件 ID 与分支序号。
+
+`js/archive.js` 的 `award(s, facts)` 在重大批示、速批、政令、出航、增援、盖印和继任后检查，先记录新勋章，再按总数补发圣物。重复检测不会增加计数。`js/archive-ui.js` 负责顶部入口、成就陈列、金色横幅和 `play('honor')` 三音和弦，遵守蜂鸣开关。同一次行动多项授勋合并通知，刷新、重置与导入不重复播放。
+
+| 成就 ID | 印记 | 判定时机与范围 |
+| --- | --- | --- |
+| seal | 初次盖印 | 首次存活盖印 |
+| mortal | 凡人之躯比肩神明 | 单任完成 12 次存活盖印，进入任期第 13 季 |
+| beacon | 星炬不灭 | 时间线进入第 45 季，turn ≥44 |
+| tyrant | 铁腕暴君 | empire.exterminatus ≥5，换任保留，重开清零 |
+| clear | 文山之巅 | 公文积压为零 |
+| edict | 一言成法 | 颁布政令 |
+| vigil | 金座回春 | 批示或政令使王座由 ≤25 恢复至 >25 |
+| bastion | 泰拉壁垒 | 禁军 ≥85 |
+| frontier | 五域同辉 | 五域防线同时 ≥70 |
+| legend | 传奇的见证者 | 任一传奇终章写入 closed 世界标记 |
+| walker | 亚空间行者 | 腐化 ≥75 连续存活盖印 4 季，lord.warpQuarters 在低于门槛或换任时清零 |
+| pawn | 四神玩物 | 四神注视同时 ≥30 |
+| martyr | 泰拉殉道者 | 历世殉职录累计 5 任，帝国覆灭不另计 |
+| erased | 无名之墓 | 出现 world_warp_scandal |
+| loyal | 至死效忠 | 忠诚 100 |
+| machine | 万机之神眷顾者 | 收齐 6 件黄金时代遗珍 |
+| trader | 行商浪人之友 | 历世累计签收 6 份返航战报，待签收不计 |
+| forbidden | 禁忌收藏家 | 三槽同时供奉禁忌圣物并存活盖印 |
+| fleet | 两帆出港 | 同时有两支在途或待签收的远征 |
+| keeper | 圣物守藏人 | 收齐 24 件常规圣物 |
+
+`terra.archive.v1` 与主档 `archive` 同步保存 `{"unlocked":["seal"],"martyrs":0,"voyages":0}`。只有新增殉职记录和签收返航才增加相应累计值。版本 6 升至 7 时从历任任期、殉职录、编年史、本季批示和暗面待收回执追溯已有凭据的进度。忽略 ??? 占位行，已归档的死亡季不重复统计。旧档未保存的连续高腐化季数从零开始，已销毁时间线的历史无法追溯。
+
+### 档案馆传世圣物
+
+`js/data/relics.js` 的 `category` 为 `archive`，`milestone` 表示累计成就门槛。三件仅由授勋系统发放，普通事件的 `grantRelicId`、派系献礼与远征池均不能发放。未启封前隐藏名称与效果。解锁后到圣物殿堂的「传世圣物」页供奉，沿用三槽与换装成本。
+
+| 需成就 | ID | 圣物 | 供奉效果 |
+| --- | --- | --- | --- |
+| 5 | sigil | 马卡多之印 | 每季积压 −5，批示与政令腐化增量 −1 |
+| 10 | auric | 帝皇禁卫金徽 | 每季禁军 +2，王座季耗 −1 |
+| 15 | atlas | 远古泰拉星图 | 预见批示方向，战略增援额外 +8 |
+
+### 本地战报与数据晶板
+
+- 在档案馆或帝国覆灭页生成战报。`js/chronicle.js` 的 `chronicle(s)` 从同一状态生成文字与绘图数据。时间线存续包含本季。待继任时只列殉职录，堕落者沿用抹名记录，帝国覆灭时另列末任。`paginate` 按实测行高分卷，`drawReport` 用原生 Canvas 绘制双首鹰、纸纹、印玺与名录。PNG 宽 1080 像素，普通世系一张，超长世系每卷正文最多 11000 像素。下载当前卷，复制始终包含全部卷。
+- `js/tablet.js` 的 `encodeTablet(state,sound)` 将 `{"state":完整版本7主档,"sound":布尔值}` 序列化成 UTF-8 JSON，再生成 `TERRA8.<8位小写十六进制校验和>.<Base64正文>`。校验和为原始字节的 FNV-1a 32 位值，仅用于发现损坏。存档码没有加密，含完整游戏记录，保管时避免公开粘贴。
+- `decodeTablet(code)` 忽略空白，检查前缀、校验和、UTF-8、主档结构、事件与选项索引、队列、存储类型和奖励门槛。预览只读。编辑输入或取消会撤销待确认的导入。
+- `restoreTablet(snapshot,current)` 经确认后替换时间线和音效。永久圣物、成就分别取并集，殉职和远征次数各取较大值，防止同一码重复累计。合并达到门槛时补发圣物。只写 `terra.vault.v1`、`terra.archive.v1`、`terra.audio.enabled` 和 `terra.cogitator.v1`，遇写入失败按反序恢复已写键。
+- 全部计算、绘图与存储均在本机完成。剪贴板不可用时尝试系统复制，受限时选中文本供手动复制。清除站点数据会丢失全部本机进度，换机或清理前应先在档案馆导出完整晶板并另存。
+- `node --test tests/archive.test.mjs` 覆盖授勋时点、永久计数、专属奖池、旧档追溯、中文晶板、错误校验与写入回滚。浏览器复查授勋提示、音效、圣物供奉、导出 PNG、复制文本、跨会话恢复及超长终局分卷。
+
+
 ## 下一轮建议
 
 1. 基于已有千季回归测试统计积压惩罚与机构支援频率，观察低好感下的恢复速度。
 2. 为私人颅骨任命补写任期内专属公文。
-3. 增设存档导出与回滚，扩展包卸载前先迁移活动公文与未结追报。
+3. 为后续晶板版本保留迁移测试样本，扩展包卸载前先迁移活动公文与未结追报。

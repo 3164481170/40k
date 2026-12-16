@@ -31,10 +31,14 @@ function storage(t) {
 }
 
 test('四类各六件圣物，禁忌必有代价，所有新事件奖励均已注册',()=>{
-  assert.equal(RELICS.size,24);
+  assert.equal(RELICS.size,27);
   assert.equal(STARTERS.length,4);
   for(const k of Object.keys(RELIC_CLASSES)) {
     const set=IMPERIAL_RELICS.filter(r=>r.category===k);
+    if(k==='archive') {
+      assert.deepEqual(set.map(r=>r.milestone),[5,10,15]);
+      continue;
+    }
     assert.equal(set.length,6);
     assert.equal(set.filter(r=>STARTERS.includes(r.id)).length,1);
     if(k==='forbidden') for(const {effects:e} of set)
@@ -249,7 +253,7 @@ test('版本 5 升级保留待处理队列与旧公文，王座从 80 开始',t=
   delete old.empire.expeditions;
   db.set(SAVE_KEY,JSON.stringify(old));
   const s=load();
-  assert.equal(s.version,6);
+  assert.equal(s.version,7);
   assert.equal(s.empire.turn,40);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.empire.delayedQueue,old.empire.delayedQueue);

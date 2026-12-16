@@ -28,8 +28,9 @@ export function receive(s,file) {
   const fleet=s.empire.expeditions;
   const i=fleet.findIndex(v=>v.eventId===file.eventId && v.due<=s.empire.turn);
   if(i<0) return;
+  s.archive.voyages++;
   const [{roll,region}]=fleet.splice(i,1);
-  const pool=IMPERIAL_RELICS.filter(r=>!s.unlockedRelicIds.includes(r.id));
+  const pool=IMPERIAL_RELICS.filter(r=>!r.milestone && !s.unlockedRelicIds.includes(r.id));
   if(roll<.75 && pool.length) grant(s,pool[Math.floor(roll/.75*pool.length)].id);
   else s.empire.segmentums[region].titheYield+=.5;
 }
