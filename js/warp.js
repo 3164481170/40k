@@ -46,6 +46,7 @@ export function visible(lord,action) {
 
 export function allowed({lord,empire},action) {
   if (!visible(lord,action)) return false;
+  if (action.requiresWorldFlag && !empire.worldFlags.includes(action.requiresWorldFlag)) return false;
   if (action.crisisGod && lord.corruption<40 && lord.warpGaze[action.crisisGod]<40) return false;
   if (action.needsMalleus && !empire.worldFlags.includes('world_bureau_malleus')) return false;
   return permitted(empire,action);

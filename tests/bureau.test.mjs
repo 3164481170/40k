@@ -167,6 +167,7 @@ test('逐项签批全部重大公文，核对追报与派系结算',()=>{
       const s=fresh();
       present(s,id);
       s.lord.corruption=action.minCorruption??40;
+      if(action.requiresWorldFlag) s.empire.worldFlags.push(action.requiresWorldFlag);
       if(action.needsMalleus) s.empire.worldFlags.push('world_bureau_malleus');
       for(const [key,n] of Object.entries(action.requires??{})) {
         const group=Object.hasOwn(s.empire.council,key)?s.empire.council:s.empire.organs;

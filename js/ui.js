@@ -2,6 +2,7 @@ import { allowed, visible } from './warp.js';
 import { renderMind, gazeReport, mindCosts, interventionHint } from './warp-ui.js';
 import { favors, requirements, agencyTags, officePanels } from './office-ui.js';
 import { expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
+import { FACTIONS } from './data/factions.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { identity, succession, lineage } from './lineage.js';
 import { CHAIN_EVENTS, INTERVENTIONS } from './data/events.js';
@@ -51,6 +52,24 @@ function impacts(action) {
     `<span class="${v>0?'up':'loss'}">${names[k][1]}${(v>0?'+':'')+v}</span>`
   ).join('')+favors(favor)+mindCosts(action)+'</span>';
 }
+function legendPlate({legendCharacter,phase}) {
+  if(!legendCharacter) return '';
+  const {name,title,factionTag}=legendCharacter;
+  const emblem=FACTIONS[factionTag]?.[2] ?? 'seal';
+  return `<span class="legend-plate">
+    <span class="legend-mark">${icon(emblem)}</span>
+    <span class="legend-channel">最高机密 · 传奇人物加密直连</span>
+    <span class="legend-sender"><b>${name}</b><span>${title}</span></span>
+    ${phase?`<span class="legend-phase">0${phase} / 04</span>`:''}
+  </span>`;
+}
+
+function replyText(e) {
+  if(!e.reply) return '';
+  const {flag,yes,no}=e.reply;
+  return `<p class="legend-reply">${state.empire.worldFlags.includes(flag)?yes:no}</p>`;
+}
+
 const artwork = new Map();
 function files() {
   const left = state.files.filter(f=>f.choice===null);
@@ -59,13 +78,14 @@ function files() {
     const e = EVENTS.get(eventId);
     const done = choice!==null, open = active===eventId;
     const follow = CHAIN_EVENTS.includes(e);
-    return `<article class="${open?'open':''} ${done?'done':''}">
+    return `<article class="${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
       <button class="cover" data-id="${eventId}" aria-expanded="${open}">
+        ${legendPlate(e)}
         <canvas aria-hidden="true"></canvas>
-        <span class="meta"><em>${done?'已批':INTERVENTIONS.includes(e)?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.source}</span>
+        <span class="meta"><em>${done?'已批':INTERVENTIONS.includes(e)?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
         <span class="title">${e.title}</span>${chevron}
       </button>
-      ${open?`<div class="paper">${agencyTags(e,state.empire)}<p>${e.text}</p>
+      ${open?`<div class="paper">${agencyTags(e,state.empire)}${replyText(e)}<p>${e.text}</p>
         ${done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
           e.choices.map((c,j)=>{
             if (!visible(state.lord,c)) return '';
@@ -109,7 +129,14 @@ function history() {
     block.append(time);
     for (const message of row.orders) {
       const line=document.createElement('p');
-      line.textContent=message;
+      if (message?.kind==='legend') {
+        line.className='legend-log';
+        const sender=document.createElement('b');
+        sender.textContent=message.name;
+        const verdict=document.createElement('strong');
+        verdict.textContent=message.decision;
+        line.append(sender,' · '+message.title,verdict);
+      } else line.textContent=message;
       block.append(line);
     }
     if(row.review){

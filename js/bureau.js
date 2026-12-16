@@ -45,7 +45,7 @@ export function updateOffices(empire,action) {
     if (!empire.worldFlags.includes(flag)) empire.worldFlags.push(flag);
   }
   // 跨过警戒线即登记。即使当季补救或换届也不能撤回传票。
-  if (custodes>=15 && empire.organs.custodes<15) empire.summons=true;
+  if (action.summonCustodes || (custodes>=15 && empire.organs.custodes<15)) empire.summons=true;
   if (assassinorum<=80 && empire.organs.assassinorum>80) empire.backlash=true;
   empire.backlog=clamp(empire.backlog+(action.backlog ?? 0));
   if (action.burn) {

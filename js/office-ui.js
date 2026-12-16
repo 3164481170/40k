@@ -12,6 +12,8 @@ export function favors(changes={}) {
 
 export function requirements(action) {
   const parts=Object.entries(action.requires ?? {}).map(([key,n])=>FACTIONS[key][1]+' ≥ '+n);
+  if(action.legacyHint) parts.push(action.legacyHint);
+  if(action.summonCustodes) parts.push('下季禁军质询');
   if(action.sect) parts.push(SECTS[action.sect]);
   if(action.backlog) parts.push('积压 '+delta(action.backlog));
   return parts.length?`<small class="condition">${parts.join(' · ')}</small>`:'';

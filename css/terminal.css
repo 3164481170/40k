@@ -432,3 +432,50 @@ meter::-moz-meter-bar{background:#c09b56}
   .distorted:after,#whispers span{animation:none}
   #whispers span:first-child{opacity:.85}
 }
+
+/* 金玺直连 */
+article.legend{
+  border-color:#b38a42;
+  box-shadow:0 0 12px #dba85021,inset 0 0 16px #dba8500e
+}
+article.legend.open{
+  border-color:#e4ba6c;
+  box-shadow:0 0 22px #d4943636,inset 0 0 0 2px #a17a3633
+}
+.legend .cover{padding-top:0}
+.legend-plate{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 14px;
+  position:relative;z-index:1;margin:0 -24px 14px;padding:10px 23px;
+  color:#e7cb90;border-bottom:1px solid #95703b;
+  background:repeating-linear-gradient(0deg,#fff1 0,transparent 1px 3px),
+    linear-gradient(110deg,#4c391e,#221e16 35%,#3f3522 82%,#231e17);
+  box-shadow:inset 0 1px #f7d38277,inset 0 -2px #150f07,0 4px 8px #0005
+}
+.legend-mark{
+  grid-row:1/3;width:39px;height:39px;display:grid;place-items:center;
+  color:#281a0a;background:linear-gradient(130deg,#b08a4e,#f4d896,#926a31);
+  border:1px solid #f9d987;box-shadow:inset 0 0 0 3px #493217;border-radius:50%
+}
+.legend-mark svg{width:23px;height:23px}
+.legend-channel{font-size:11px;letter-spacing:2px;color:#daba78}
+.legend-sender{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 12px;font-size:12px}
+.legend-sender b{font:bold 17px/1.5 var(--serif);color:#fff1cb;letter-spacing:1px}
+.legend-phase{grid-column:3;grid-row:1/3;font: bold 14px var(--mono);white-space:nowrap;letter-spacing:1px}
+.legend .cover canvas{height:calc(100% - 68px);top:auto;bottom:0}
+.legend .cover>svg{top:auto;bottom:31px}
+.legend-reply{border-left:2px solid var(--gold);color:#dbbf89;padding-left:12px;font-family:var(--serif)}
+#logs .legend-log{background:#30281b;border-left:2px solid #c39a4f;padding:7px 10px;margin-block:8px;font-size:13px}
+#logs .legend-log b{color:#f0ce8c}
+#logs .legend-log strong{display:block;margin:1px 0;color:#efdfb5;font-size:13px}
+@media(max-width:680px){
+  .legend-plate{margin:0 -13px 10px;padding:8px 10px;gap:2px 8px}
+  .legend-channel{font-size:10px;letter-spacing:.6px}
+  .legend-sender{grid-column:2/4;font-size:11px;display:grid}
+  .legend-sender b{font-size:15px}
+  .legend-mark{width:32px;height:32px}
+  .legend-mark svg{width:19px;height:19px}
+  .legend-phase{grid-row:1;font-size:11px;letter-spacing:0}
+  .legend .cover canvas{height:78px}
+  .legend .cover>svg{bottom:24px}
+  .legend .title{padding-right:16px}
+}

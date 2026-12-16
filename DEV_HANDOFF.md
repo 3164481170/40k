@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.3 · Milestone 4
+# 神圣泰拉 · 高领主沉思者终端 V1.4 · Milestone 5
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 26 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 31 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -86,7 +86,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-本轮共 73 份常规公文、17 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+本轮共 83 份常规公文、35 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
 1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
@@ -174,7 +174,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 ```
 
 - loyaltyDelta、corruptionDelta 是有符号整数。gazeDelta 可包含一个或多个神名键。省略的增量视为零。先应用所有变化，再选最高注视归属。
-- minCorruption 仅配置在禁忌选项上。低于阈值不生成按钮，decide 也拒绝结算。保留原始 choice 下标。当前 12 项低语无普通资源或派系成本，每项忠诚 −6、腐化 +22、对应注视 +26。每神下表前两项公文门槛 25，第三项 35。
+- minCorruption 仅配置在禁忌选项上。低于阈值不生成按钮，decide 也拒绝结算。保留原始 choice 下标。pack_warp 的 12 项低语无普通资源或派系成本，每项忠诚 −6、腐化 +22、对应注视 +26。每神下表前两项公文门槛 25，第三项 35。
 - 追报中的 crisisGod 要求腐化 ≥40 或对应神明注视 ≥40。灰骑士另需 grey_knights ≥40，执行见证者清洗后稳固 −12、信仰 +15、默契 −10、审判 +5、腐化 −18、忠诚 +5。恶魔庭另需 needsMalleus 对应的既有 world_bureau_malleus 标记，执行后稳固 −10、信仰 +9、审判 −10、腐化 −15、忠诚 +7。两条常规处置不设门槛。
 - 禁军质询中拒绝配合会扣 20 忠诚。shadow_order 每次扣 12 忠诚并增加 5 腐化。灭绝令和镇压、权谋和激进试机、隐瞒疫病和积压、奢侈税和狂热苦修分别增进四神注视。净化不会自动清除注视。
 
@@ -209,6 +209,68 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 ### 回归验证
 
 运行 `node tests/warp.test.mjs` 检查 7 组亚空间专项用例。浏览器验证腐化 24/25 时的低语可见性、40 注视、60 扫描线、净化代价、堕落和叛国页面刷新、殉职录除名及换届重置。首任与继任、活档与死亡档都应保留原季度和未结追报。
+
+## Milestone 5 · 第四十一千年的传奇
+
+`js/data/packs/pack_legends.js` 在静态注册表中加载。六条原创人物线各含四幕，共 24 份直连公文。另有 4 份独立边境事件。每个开篇与独立事件进入 BASE_EVENTS，二至四幕进入 CHAIN_EVENTS。全库共 130 份，继续使用 version 4 存档。
+
+### 人物铭牌与日志
+
+传奇公文在原有字段外增加以下数据。legendCharacter 可独立使用，phase 为四幕剧情的进度序号。
+
+```json
+{
+  "legendCharacter": {
+    "name": "伊瑟拉·铎弥",
+    "title": "火星铸造院 · 灰烬总会计师",
+    "factionTag": "mechanicus"
+  },
+  "phase": 1
+}
+```
+
+- name 为人物名，title 为机构与职衔，factionTag 用作纹章选择键。已知派系复用 FACTIONS 的图标，外部势力 xenos 等使用印玺。该字段不直接增减好感。无 legendCharacter 时保持普通公文外观。
+- js/ui.js 在公文展开与收起时均显示「最高机密 · 传奇人物加密直连」铭牌、人物姓名和阶段。已批选项按原下标显示。
+- decide 将对应记录快照写入 orders。新结构为 `{kind:'legend',eventId,name,title,decision}`，其中 title 是公文标题，decision 是当时的选项文字。盖印或殉职时一同写入 empire.log。history() 用 textContent 高亮人物与决定，并兼容旧的字符串记录。旧存档无须回填。
+- 接入新线时调用 `arc(key, legendCharacter, delays, receipt, replies, stages)`。delays 按顺序给出前三次批复到下一幕的季度差。第一幕所有选项写入 opened 标记，excludedWorldFlags 阻止洗牌和换届后重启。首项另写入 receipt 对应的世界标记，第二幕 reply 按 flag 选择 yes/no 文案，终幕第三项通过 requiresWorldFlag 读取同一凭据，legacyHint 解释所需条件。其他选项不依赖此凭据。
+- 前三幕每个选项都通过 triggerAfter 推进下一幕。终幕只写入 closed 标记。世界标记和 delayedQueue 由帝国继承。已经送到但尚未签批的追报按原 due 退回队列。未签批的首幕尚未开线，换届后可以再次抽取。
+- 所有非终幕选项的四维、派系、忠诚与腐化单项变动均在 −12 至 +15。第四幕允许 −20 至 +22。禁军线第四幕若驱逐巡察使，summonCustodes 会直接置位 empire.summons，即使戒备度未低于 15 也会在下季收到禁军质询。
+
+### 全部新增 ID 与标记
+
+| 人物与线路 | 依序四个 eventId | 三次延迟（季） |
+| --- | --- | --- |
+| 伊瑟拉·铎弥 / 黑石账簿 | legend_evt_forge_1、legend_evt_forge_2、legend_evt_forge_3、legend_evt_forge_4 | 2、1、2 |
+| 瑟刻塔·零号 / 空冢遗产 | legend_evt_escrow_1、legend_evt_escrow_2、legend_evt_escrow_3、legend_evt_escrow_4 | 1、2、2 |
+| 维尔·塞铎 / 利维坦防线 | legend_evt_hunger_1、legend_evt_hunger_2、legend_evt_hunger_3、legend_evt_hunger_4 | 1、1、2 |
+| 弥蕾·梵灯 / 金翼灯塔 | legend_evt_beacon_1、legend_evt_beacon_2、legend_evt_beacon_3、legend_evt_beacon_4 | 2、1、1 |
+| 赛勒斯·雾港 / 暗面护航 | legend_evt_convoy_1、legend_evt_convoy_2、legend_evt_convoy_3、legend_evt_convoy_4 | 1、2、1 |
+| 奥妲·缄钟 / 血色游戏 | legend_evt_vigil_1、legend_evt_vigil_2、legend_evt_vigil_3、legend_evt_vigil_4 | 1、1、2 |
+
+独立事件分别为科摩罗劫掠 legend_evt_raiders、跨星域绿潮 legend_evt_green、水氏族外交 legend_evt_water 和泰拉下巢渗透 legend_evt_cellar。无固定追报，沿用常规洗牌。
+
+| 线路 | 开篇已签 | 首项凭据 | 终局已签 |
+| --- | --- | --- | --- |
+| forge | world_legend_forge_opened | world_legend_ledger | world_legend_forge_closed |
+| escrow | world_legend_escrow_opened | world_legend_writ | world_legend_escrow_closed |
+| hunger | world_legend_hunger_opened | world_legend_seeds | world_legend_hunger_closed |
+| beacon | world_legend_beacon_opened | world_legend_lens | world_legend_beacon_closed |
+| convoy | world_legend_convoy_opened | world_legend_hulls | world_legend_convoy_closed |
+| vigil | world_legend_vigil_opened | world_legend_roll | world_legend_vigil_closed |
+
+三项禁忌低语各增腐化 15、对应注视 15，忠诚 −8。个人标记在继任时清除，已排定的下一幕不受影响。
+
+| 来源 | 腐化门槛 | 注视 | 个人标记 |
+| --- | --- | --- | --- |
+| legend_evt_forge_2 | 25 | 奸奇 | personal_legend_debt |
+| legend_evt_beacon_2 | 30 | 色孽 | personal_legend_wings |
+| legend_evt_beacon_3 | 30 | 奸奇 | personal_legend_miracle |
+
+派系表态沿用已有 world_bureau_orthodox、world_bureau_cawl、world_bureau_xenos、world_bureau_hereticus、world_bureau_malleus。未增加新的派系状态或政令。
+
+### 专项验证
+
+执行 `node tests/legends.test.mjs` 覆盖 28 份公文的 ID、阶段、数值、两种开局、死亡读档、连续换届、低语门槛与禁军强制传票。浏览器复测时检查 320–1360 px 下的铭牌和高亮编年史，验证腐化 29 与 30 的选项差异，再从第一幕留有双账的死亡档继任，确认第二幕回信能认出原始凭据。
 
 ## 下一轮建议
 

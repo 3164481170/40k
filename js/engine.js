@@ -13,7 +13,8 @@ export const KEYS = ['logistics','stability','military','faith'];
 export const date = turn => String(Math.floor(turn/4)+1).padStart(3,'0')+'.M42 · 第'+(turn%4+1)+'季度';
 
 export function eligible(e, {empire,lord}) {
-  return (e.requiredWorldFlags || []).every(f => empire.worldFlags.includes(f)) &&
+  return !(e.excludedWorldFlags || []).some(f => empire.worldFlags.includes(f)) &&
+    (e.requiredWorldFlags || []).every(f => empire.worldFlags.includes(f)) &&
     (e.requiredPersonalFlags || []).every(f => lord.personalFlags.includes(f)) &&
     Object.entries(e.conditions || {}).every(([key,{min=0,max=100}]) =>
       lord.stats[key] >= min && lord.stats[key] <= max);
@@ -115,7 +116,10 @@ export function decide(s, id, index, random=Math.random) {
   const action = e.choices[index];
   if (!allowed(s,action)) return false;
   file.choice = index;
-  s.orders.push(e.title+' · '+action.label);
+  // 固化当时的署名和批示，后续修改事件文案不改变已封存的日志。
+  s.orders.push(e.legendCharacter
+    ? {kind:'legend',eventId:id,name:e.legendCharacter.name,title:e.title,decision:action.label}
+    : e.title+' · '+action.label);
   apply(s, action, random);
   return true;
 }
