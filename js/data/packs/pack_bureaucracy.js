@@ -1,0 +1,208 @@
+import { DROP, PURGE, sectFlag } from '../factions.js';
+
+const id = suffix=>'bureau_evt_'+suffix;
+const file = (suffix,source,title,text,choices,extra={})=>({eventId:id(suffix),source,title,text,choices,...extra});
+const sign = (label,effects,favor,extra={})=>({label,effects,favor,...extra});
+const later = (suffix,delayTurns)=>({triggerAfter:{eventId:id(suffix),delayTurns},worldFlags:['world_bureau_'+suffix]});
+const loyal = sect=>({requiredWorldFlags:[sectFlag(sect)]});
+
+export const BASE_EVENTS = [
+  file('starch','尸淀粉统筹署','会领取抚恤金的午餐',
+    '第九巢都的尸体淀粉罐头上印着工人姓名。死者家属凭空罐申领抚恤，核账时发现有三人每天供应六千份午餐。',[
+      sign('承认分装等同于复生',{logistics:10,faith:-7},{administratum:8,ecclesiarchy:-6},later('pensions',2)),
+      sign('封存罐头，逐罐做弥撒',{faith:9,logistics:-8},{ecclesiarchy:8,administratum:-5})
+    ]),
+  file('audit','什一税追缴局','迟到五百年的审计',
+    '审计船终于抵达。欠税总督已封圣四百七十年，债务利息足以买下整个星区。税吏提议查封他的圣骨及其生前享用的日照。',[
+      sign('拍卖圣骨，抵扣欠款',{logistics:11,faith:-9},{administratum:8,ecclesiarchy:-8},later('auction',3)),
+      sign('将欠额列作神皇恩赐',{faith:8,stability:-6},{ecclesiarchy:6,administratum:-7})
+    ]),
+  file('margin','内政部校勘厅','页边距圣战',
+    '宽边派书吏与窄边派在档案厅械斗。两派都援引神皇敕令为据，原文恰好落在一千年前裁掉的页边上。',[
+      sign('强制双倍留白',{stability:8,logistics:-7},{administratum:9,custodes:6},{backlog:6}),
+      sign('裁去两派编制',{logistics:7,stability:-6},{administratum:-9,assassinorum:5},{backlog:-6}),
+      sign('请联盟颁布统一纸规',{stability:7,logistics:4},{administratum:-8},{requires:{administratum:65},backlog:-8})
+    ]),
+  file('servitors','机械教工时所','机仆申请病假',
+    '抄写机仆集体停笔，每具颅骨里都传出同一位老人的咳嗽声。老人名下尚有七百年未休年假。',[
+      sign('准考尔派复制病历',{logistics:8,faith:-6},{mechanicus:9,ecclesiarchy:-4},{sect:'cawl'}),
+      sign('请正统派祝圣墨水',{faith:9,logistics:-7},{mechanicus:6,administratum:-5},{sect:'orthodox'}),
+      sign('启用火星备用机组',{logistics:8,stability:5},{mechanicus:-8},{requires:{mechanicus:65}})
+    ]),
+  file('candles','军务部军粮处','前线收到三万吨圣烛',
+    '前线的救命军粮错发成圣像蜡烛。随军牧师赞颂其燃烧时长，士兵则恳请他先示范如何咀嚼。',[
+      sign('按热量验收入库',{logistics:9,military:-9},{munitorum:-9,ecclesiarchy:7},later('wax',2)),
+      sign('征调修会餐车补给',{military:10,faith:-8},{munitorum:8,astartes:8}),
+      DROP
+    ]),
+  file('seal','皇宫通行署','不许禁军进入皇宫',
+    '门禁机魂要求禁军摘盔比对面容。禁军要求机魂出示面容。双方已在永恒之门外恪尽职守十一昼夜。',[
+      sign('以王座名义豁免禁军',{faith:7,logistics:-5},{custodes:12,administratum:-8}),
+      sign('维持排队尊严',{stability:6,faith:-6},{administratum:9,custodes:-12})
+    ]),
+  file('ink','审判庭证物科','墨水在自行认罪',
+    '一桶墨水供认自己崇拜混沌。十万份公文曾蘸用此墨，其中包括你的任命书。三个审判庭同时要求管辖权。',[
+      sign('请恶魔庭听取墨水告解',{faith:9,stability:-7},{grey_knights:12,inquisition:6},{sect:'malleus'}),
+      sign('请异形庭查验原料',{military:7,logistics:-6},{inquisition:7,astartes:7},{sect:'xenos'}),
+      sign('请异端庭传唤作者',{stability:9,faith:-6},{inquisition:8,administratum:-6},{sect:'hereticus'})
+    ]),
+  file('skull','人事部离任科','颅骨晋升答辩',
+    '一枚伺服颅骨连续百年考绩优异。其躯干却因缺勤被开除。人事部询问，是否准予头部担任躯干的上级？',[
+      sign('为颅骨增设副职',{stability:7,logistics:-5},{administratum:9,mechanicus:5},{personalFlags:['personal_bureau_skull']}),
+      sign('合并编制，退还头衔',{logistics:6,stability:-5},{administratum:-8,mechanicus:-4},{backlog:-5})
+    ]),
+  file('queue','朝圣登记司','排队资格世袭案',
+    '队伍末尾的婴儿继承了曾祖父的朝圣号码。户籍官坚持，继承人须先去队首办理过户才能继续在队尾等候。',[
+      sign('发放世袭凭证',{faith:9,logistics:-6},{ecclesiarchy:9,custodes:-8}),
+      sign('暂停朝圣，疏通宫门',{stability:9,faith:-8},{custodes:10,ecclesiarchy:-6}),
+      sign('请国教特赦在册朝圣者',{faith:9,stability:3},{ecclesiarchy:-8},{requires:{ecclesiarchy:65}})
+    ]),
+  file('boots','星界军被服署','只剩左靴的远征',
+    '补给船送来八万双左靴。库管说，右靴由另一颗星球生产。那颗星球早已奉命退出战争。',[
+      sign('令铸造世界赶制右靴',{military:10,logistics:-8},{munitorum:8,mechanicus:-5}),
+      sign('按单足士兵核发军饷',{logistics:8,military:-8},{munitorum:-10,astartes:-6}),
+      DROP
+    ]),
+  file('choirmaster','星语合唱团','一段收费的沉默',
+    '合唱团申请补发静默期津贴。星语者们宣誓，那三分钟沉默来自亚空间深处，且正在要求支付自己的那一份。',[
+      sign('批准静默，封闭频道',{faith:7,logistics:-7},{grey_knights:10,administratum:-5},{sect:'malleus'}),
+      sign('记作旷工',{logistics:7,faith:-6},{grey_knights:-6,administratum:7}),
+      PURGE
+    ]),
+  file('sausage','异形检疫所','香肠的公民权',
+    '边境肉联厂呈报一批会背诵效忠誓言的香肠。厂长请示，效忠过的食物是否也须缴纳人头税？',[
+      sign('交异形庭检疫',{faith:8,logistics:-7},{inquisition:10,astartes:5},{sect:'xenos'}),
+      sign('准其入籍并服役',{military:8,faith:-9},{munitorum:6,inquisition:-8})
+    ]),
+  file('stamp','枢机圣印署','印章的洗礼',
+    '新任枢机发现一枚印章未经洗礼。三百年来由它核准的婚姻、死刑与午休一律失效。已经午休的人必须补班。',[
+      sign('追授印章圣职',{faith:8,stability:-5},{ecclesiarchy:9,administratum:4},{backlog:-5}),
+      sign('由异端庭重审旧案',{stability:7,logistics:-7},{inquisition:9,ecclesiarchy:-6},{sect:'hereticus',backlog:8})
+    ]),
+  file('lift','皇宫升降厅','皇宫地下一万层',
+    '升降机多出一枚楼层按钮。每次按下，便有一名面色苍白的工匠上来请领竣工款。他们出示的收据全都比泰拉年轻。',[
+      sign('拨款封住井道',{stability:8,logistics:-8},{custodes:10,mechanicus:-5}),
+      sign('邀考尔派下行勘测',{logistics:8,faith:-8},{mechanicus:10,custodes:-10},{sect:'cawl'})
+    ]),
+  file('titheboat','战团联络厅','战团的找零',
+    '一艘战团驳船送来足额什一税，另附一枚王座币。团长要求当面找零。军务部已经把这枚钱花掉了。',[
+      sign('献出私人圣物赔礼',{military:8,faith:-6},{astartes:15,munitorum:5}),
+      sign('留作下季预付款',{logistics:7,military:-6},{astartes:-10,administratum:6})
+    ]),
+  file('copies','机械教印务院','复印机的族谱',
+    '印务院裁定每一份复印件都是原件的合法子嗣。档案库里最古老的宣誓书已繁衍出七十亿名直系后裔。',[
+      sign('请正统派实行独份制',{stability:7,logistics:-5},{mechanicus:7,administratum:-7},{sect:'orthodox',backlog:-9}),
+      sign('逐份征收继承税',{logistics:9,stability:-7},{administratum:8,mechanicus:-6},{backlog:7})
+    ]),
+  file('veto','议会记录局','一张多余的反对票',
+    '今日全体一致通过了裁撤幽灵席位的议案。点票时多出一张反对票，落款正是明日才会遇刺的议员。',[
+      sign('请刺客庭纠正日期',{stability:9,faith:-8},{assassinorum:12,custodes:-9}),
+      sign('请禁军保护证人',{faith:7,logistics:-7},{custodes:12,assassinorum:-9}),
+      sign('请审判庭封存议案',{faith:8,stability:4},{inquisition:-8},{requires:{inquisition:65}})
+    ]),
+  file('ration','军务部核销科','胜利尚未获批',
+    '战役已告捷，但胜利申请尚缺三份副本。奉军法，驻军必须继续申请伤亡，直至内政部准许凯旋。',[
+      sign('让舰队接回士兵',{military:10,logistics:-8},{munitorum:9,astartes:7}),
+      sign('将幸存者暂列失踪',{logistics:8,stability:-8},{administratum:8,munitorum:-7},{backlog:5}),
+      sign('军务部特批追认胜利',{military:9,stability:4},{munitorum:-8},{requires:{munitorum:65}})
+    ]),
+  file('vaults','泰坦联络处','从未存在的报销单',
+    '一支从未存在的骑士小队请求报销从未发生的驱魔开支。会计读完单据后，坚称自己的妻子也从未存在。',[
+      sign('以密款偿付圣殿',{faith:10,logistics:-8},{grey_knights:12,inquisition:6}),
+      sign('张榜公示账目',{stability:8,faith:-8},{grey_knights:-9,inquisition:-7}),
+      PURGE
+    ]),
+  file('clock','导航者时计厅','周二应当缴税两次',
+    '一场亚空间风暴令全星区度过了两个周二。导航者坚持领取两天酬金，税吏则为多出来的那一天申请独立税区。',[
+      sign('承认第二个周二',{logistics:9,stability:-7},{administratum:9,ecclesiarchy:-4},{backlog:6}),
+      sign('以礼拜日取代之',{faith:8,logistics:-6},{ecclesiarchy:7,administratum:-8}),
+      PURGE
+    ]),
+  file('bell','恶魔庭密卷','地狱的接线员',
+    '恶魔庭获准接管总机。每通电话都由同一头恶魔转接，它已连续六届当选模范职员。',[
+      sign('废除总机，恢复信使',{faith:8,logistics:-7},{inquisition:6,grey_knights:8}),
+      sign('继续雇用，扣发全勤奖',{logistics:8,faith:-9},{inquisition:-8,administratum:6}),
+      PURGE
+    ],loyal('malleus')),
+  file('specimen','异形庭密卷','标本申请探亲',
+    '异形庭标本库递来一张探亲单。申请者的故乡坐标与一座仍在纳税的农业世界完全吻合。',[
+      sign('封存星图',{faith:9,logistics:-7},{inquisition:8,astartes:6}),
+      sign('准行，沿途收取关税',{logistics:8,stability:-8},{administratum:7,inquisition:-7})
+    ],loyal('xenos')),
+  file('confession','异端庭密卷','预付的忏悔',
+    '异端庭的告解券即将过期。虔诚的市民请求提前犯下明年的罪，以免浪费国教的善意。',[
+      sign('准予展期',{stability:8,faith:-6},{ecclesiarchy:8,inquisition:-4}),
+      sign('按意图量刑',{faith:9,stability:-8},{inquisition:9,ecclesiarchy:-6})
+    ],loyal('hereticus')),
+  file('abacus','正统派训令','算盘的机魂',
+    '火星正统派为每粒算珠配备一名神甫。进位须由十人同时宣誓，国库至今只数到九。',[
+      sign('增派神甫',{faith:8,logistics:-6},{mechanicus:9,ecclesiarchy:4}),
+      sign('没收第十枚算珠',{logistics:8,faith:-8},{mechanicus:-7,administratum:6})
+    ],loyal('orthodox')),
+  file('clone','考尔派实验室','第七位原件',
+    '考尔派复制了六位书记官。七人均自称原件，且都要求另六人代为上班。',[
+      sign('轮流承认原件身份',{stability:8,logistics:-6},{mechanicus:9,administratum:-4},{backlog:-7}),
+      sign('按七人征税',{logistics:8,stability:-6},{mechanicus:-6,administratum:7})
+    ],loyal('cawl'))
+];
+
+export const CHAIN_EVENTS = [
+  file('pensions','抚恤金核算处','六千名遗孀',
+    '自你准许每罐淀粉独立复生，军务部便收到了六千张婚书。新婚配偶们如今集体要求追授午餐阵亡勋章。',[
+      sign('照罐发放津贴',{logistics:-12,stability:8},{munitorum:8,administratum:-5}),
+      sign('宣告罐头终身独身',{faith:6,stability:-10},{ecclesiarchy:7,administratum:5})
+    ]),
+  file('auction','圣遗物交易所','欠税人的拇指归来',
+    '那截拍卖出去的圣骨在买主手中显了神迹。朝圣者挤垮了税务署，圣徒正以拇指逐张签发退税单。',[
+      sign('如数退还香火税',{logistics:-11,faith:8},{ecclesiarchy:10,administratum:-8}),
+      sign('控告拇指无证执业',{faith:-12,logistics:6},{inquisition:7,ecclesiarchy:-8})
+    ]),
+  file('wax','军务部膳食司','整团士兵成了蜡像',
+    '验收通过的蜡烛已耗尽。前线寄回一排等身蜡像，说它们能按士兵定额领粮，却不必吃饭。',[
+      sign('补发真正的军粮',{logistics:-12,military:9},{munitorum:9,astartes:6}),
+      sign('批准蜡像接防',{military:-12,faith:6},{munitorum:-9,ecclesiarchy:6}),
+      DROP
+    ]),
+  file('ash','内政部防火司','灰烬呈递联名状',
+    '你烧掉的公文从烟囱里飘回来了。每一片灰都盖有独立收件戳。书吏把整座巢都列为收件箱，要求按楼层补交保管费。',[
+      sign('重抄全部灰烬',{logistics:-10,stability:4},{administratum:6},{backlog:15}),
+      sign('准灰烬代理高领主签字',{faith:-10,logistics:4},{custodes:-10,administratum:-8},later('soot',2))
+    ]),
+  file('soot','皇宫印玺厅','烟灰接管议会',
+    '获准代签的烟灰借风飘进会议厅。一阵喷嚏通过了四百道相互矛盾的政令，其中一条禁止呼吸。',[
+      sign('拨款购置圣洁滤网',{logistics:-12,stability:4},{custodes:8,mechanicus:7}),
+      sign('逐户核发呼吸许可',{stability:-12,faith:5},{administratum:7},{backlog:12})
+    ])
+];
+
+// 强插公文独立于常规池，不占常规洗牌记录。
+export const INTERVENTIONS = [
+  file('vigil','帝国禁军','永恒之门的质询',
+    '一名金甲禁军将你的名牌从会议桌上摘了下来。他只问了一个问题。为何皇宫戒备预算中，签字最多的部门是殡葬处？',[
+      sign('交出私库，重建宫防',{logistics:-12,faith:5},{custodes:15,administratum:-7}),
+      sign('调回前线卫队受审',{military:-12,stability:5},{custodes:12,munitorum:-8})
+    ]),
+  file('blacklist','刺客庭','名单上的最后一人',
+    '刺客庭已经清除了你全部的政敌。为了维持来年的预算，他们把委托人也列入了名单。侍从端来两杯茶，分别标着速效与缓释。',[
+      sign('以国库赎回姓名',{logistics:-12,faith:-6},{assassinorum:-12,custodes:7}),
+      sign('由替身出席自己的葬礼',{stability:-12,military:-6},{assassinorum:-10,inquisition:-6})
+    ])
+];
+
+const stamps = [
+  sign('批准拨款',{logistics:-3,stability:2},{administratum:4},{backlog:-7}),
+  sign('驳回申请',{stability:-2},{administratum:-3},{backlog:-4}),
+  sign('丢进焚化炉',{},{administratum:-5,custodes:-4},{backlog:-15,burn:true})
+];
+export const ROUTINE_EVENTS = [
+  ['quill','申请为抄写员的第六根手指配发羽毛笔'],
+  ['soap','申请洗净圣徒脚印旁的一小块地板'],
+  ['cup','为已故总督补办茶杯遗失证明'],
+  ['chair','申请给站立办公委员会购置座椅'],
+  ['receipt','请核销领取报销单的往返路费'],
+  ['dust','申请将档案积尘登记为战略储备'],
+  ['paper','紧急采购一批申请采购纸张的专用纸'],
+  ['bellrope','申请替钟楼的报丧人预订报丧人'],
+  ['calendar','补发上世纪闰日的加班圣餐'],
+  ['permit','申请延长申请延期的申请期限']
+].map(([suffix,title])=>file(suffix,'内政部速批处',title,title,stamps));

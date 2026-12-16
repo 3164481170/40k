@@ -1,3 +1,4 @@
+import { favors } from './office-ui.js';
 import { date, KEYS, startingStats } from './engine.js';
 import { originOf, BASELINE } from './data/origins.js';
 import { icon, crest } from './icons.js';
@@ -47,6 +48,7 @@ function candidate({name,origin},index) {
     <div class="office">${icon(o.icon)}${o.title}</div>
     <h3>${escape(name)}</h3>
     <div class="values">${values}</div>
+    <div class="ties">${favors(o.ties)}</div>
     <p class="trait">✦　${passive(o)}</p>
     <button data-successor="${index}" class="primary" aria-label="授予${escape(name).replaceAll('"','&quot;')}印玺">${icon('seal')}授予印玺</button>
   </article>`;

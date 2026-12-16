@@ -34,9 +34,22 @@
   <section id="hall">
     <div class="heading"><h2 id="hallTitle">星语厅待批公文</h2><span id="count"></span></div>
     <div id="files"></div>
+    <details id="routine">
+      <summary><h2>日常烂账速批</h2><span id="pending"></span></summary>
+      <div id="redTape"></div>
+    </details>
+    <div id="outlook" aria-live="polite"></div>
     <button id="advance" class="primary"></button>
   </section>
   <aside>
+    <section id="council">
+      <div class="heading"><h2>泰拉常驻议会</h2><small>席位好感</small></div>
+      <div id="seats"></div>
+      <details id="directory">
+        <summary><h2>帝国特权机构名录</h2><span id="alerts"></span></summary>
+        <div id="organs"></div>
+      </details>
+    </section>
     <details id="cabinet" open>
       <summary><h2>高领主全局政令</h2><span id="quota"></span></summary>
       <div id="edicts"></div>
@@ -48,6 +61,6 @@
   </aside>
   <section id="ending" hidden></section>
 </main>
-<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.1</footer>
+<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.2</footer>
 <dialog aria-labelledby="dialogTitle"></dialog>
 </body></html>

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_EVENTS, CHAIN_EVENTS } from '../js/data/events.js';
+import { BASE_EVENTS, CHAIN_EVENTS, INTERVENTIONS } from '../js/data/events.js';
 import { GLOBAL_EDICTS } from '../js/data/edicts.js';
 import { ENDINGS } from '../js/data/endings.js';
-import { newGame, decide, enact, advance, EVENTS, KEYS, date, remaining } from '../js/engine.js';
+import { eligible, newGame, decide, enact, advance, EVENTS, KEYS, date, remaining } from '../js/engine.js';
 
 test('公文、政令与连锁引用完整',()=>{
-  assert.equal(EVENTS.size, BASE_EVENTS.length+CHAIN_EVENTS.length);
+  assert.equal(EVENTS.size, BASE_EVENTS.length+CHAIN_EVENTS.length+INTERVENTIONS.length);
   assert.ok(BASE_EVENTS.length>=20 && CHAIN_EVENTS.length>=8);
-  const targets=new Set();
+  const targets=new Set(['bureau_evt_ash']);
   for(const e of EVENTS.values()) {
     assert.ok([2,3].includes(e.choices.length));
     for(const c of e.choices) {
@@ -63,7 +63,7 @@ test('溢出顺延且同季不重复',()=>{
 test('常规公文四季去重，旗标与数值控制候选池',()=>{
   const last=()=>.99999;
   const s=newGame(last);
-  assert.equal(s.files[0].eventId,'march');
+  for(const id of ['debt','audit']) assert.ok(!eligible(EVENTS.get(id),s));
   for(let i=0;i<4;i++){
     const old=s.lord.seenBaseEventIds.slice();
     finish(s,last);
@@ -75,7 +75,7 @@ test('常规公文四季去重，旗标与数值控制候选池',()=>{
   decide(t,'shadow',1);
   t.lord.stats.logistics=30;
   advance(t,last);
-  assert.deepEqual(t.files.slice(0,2).map(f=>f.eventId),['debt','audit']);
+  for(const id of ['debt','audit']) assert.ok(eligible(EVENTS.get(id),t));
 });
 test('支柱封顶，四种崩溃均立即锁定',()=>{
   for(const key of KEYS) {

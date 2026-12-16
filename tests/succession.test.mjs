@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, save, load, decide, advance, enact, succeed, remaining, KEYS, SAVE_KEY } from '../js/engine.js';
+import { eligible, EVENTS, newGame, save, load, decide, advance, enact, succeed, remaining, KEYS, SAVE_KEY } from '../js/engine.js';
 import { ORIGINS, originOf } from '../js/data/origins.js';
 
 const first = ()=>0;
@@ -78,11 +78,11 @@ test('私人馈赠只限密试许可者本人',()=>{
   decide(s,'harvest',1);
   decide(s,'shadow',1);
   advance(s,last);
-  assert.equal(s.files[0].eventId,'audience');
+  assert.ok(eligible(EVENTS.get('audience'),s));
   s.lord.stats.faith=1;
   enact(s,'vault');
   succeed(s,0,last);
-  assert.ok(!s.files.some(f=>f.eventId==='audience'));
+  assert.ok(!eligible(EVENTS.get('audience'),s));
   assert.ok(s.empire.worldFlags.includes('trial'));
 });
 

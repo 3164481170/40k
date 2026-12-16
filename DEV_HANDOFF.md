@@ -1,35 +1,35 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.1
+# 神圣泰拉 · 高领主沉思者终端 V1.2 · Milestone 3
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看十组断言结果。
-- 语法检查用 `for f in js/*.js js/data/*.js tests/*.mjs; do node --check "$f" || exit; done`。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 19 组断言结果。
+- 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
 
 ## 双层状态与存档
 
-`js/engine.js` 不依赖 DOM。newGame 创建状态。decide、enact、advance、succeed 原地修改状态，以布尔值报告是否执行。各入口的最后一个参数可注入取值区间 [0,1) 的随机函数。
+`js/engine.js` 不依赖 DOM。newGame 创建状态。decide、expedite、enact、advance、succeed 原地修改状态，以布尔值报告是否执行。各入口的最后一个参数可注入取值区间 [0,1) 的随机函数。
 
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
-| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory | 跨领主延续，只有硬重置清除 |
+| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash | 跨领主延续，只有硬重置清除 |
 | lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
-| 根级流程 | version、files、orders、edict、ending、candidates | 保存本季三份公文、批复、所用政令以及待继任现场。ending 为 null 或崩溃维度 |
+| 根级流程 | version、files、routines、orders、edict、ending、candidates | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null 或崩溃维度 |
 
 - turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
-- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:2`。旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。渲染后覆盖原槽位。
+- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:3`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。渲染后覆盖原槽位。
 - 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。未实现跨设备同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
-- `js/data/edicts.js` 仍为六项政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
+- `js/data/edicts.js` 现有七项政令，新增 shadow_order。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
 
 ## 陨落与继任
 
 1. 决策先应用数值、两类标记和追报，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
 2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
 3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。只有顶部独立销毁按钮经确认才调用 newGame 覆盖时间线。
-4. 每季先按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
+4. 每季先置入禁军、刺客庭强制公文，再按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
 
 ## 出身配置
 
@@ -37,6 +37,7 @@
 
 ```json
 {"id":"guard","title":"星界军元帅","icon":"military","trait":"铁血征募","bonus":"military",
+ "ties":{"munitorum":12,"administratum":-8,"astartes":12,"assassinorum":-8},
  "modifiers":{"logistics":-4,"stability":2,"military":12,"faith":-2}}
 ```
 
@@ -60,7 +61,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
       "personalFlags": ["mars_favor"],
       "triggerAfter": {"eventId": "tomb", "delayTurns": 2}
     },
-    {"label": "移交审判庭圣物库", "effects": {"faith": 9, "logistics": -10}}
+    {"label": "移交审判庭圣物库", "effects": {"faith": 9, "logistics": -10}, "favor": {"inquisition":8, "mechanicus":-7}}
   ]
 }
 ```
@@ -69,7 +70,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 - 常规事件可带 `"requiredWorldFlags":["grain_taken"]` 与 `"conditions":{"logistics":{"min":0,"max":30}}`。所有条件同时满足才可抽取，范围含两端。audit 和 debt 分别演示这两种门槛。
 - 选项的 worldFlags 和 personalFlags 均为去重字符串数组。世界变局进入前者，派系私交、个人病症等进入后者。requiredWorldFlags、requiredPersonalFlags 各自只查询对应作用域，所有标记与数值条件同时成立才能抽取。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存为 eventId 和绝对季度 due。连锁事件只能由队列送达，可再次触发下一环。
 
-## 已占用标识
+## V1 / V2 已占用标识
 
 常规 eventId 共 24 个，含下表四个起点及 shadow、lock、muster、waaagh、strike、beacon、storm、saint、fuel、plague、mutiny、ledger、relic、pirate、water、march、audit、audience、dowry、debt。下表列全 8 个连锁 eventId 及 12 个世界标记。第一环由起点首项触发，第二环的延迟与旗标按选项顺序对应。
 
@@ -82,8 +83,70 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 个人标记共两个。shard 首项写入 mars_favor，解锁 audience。house 首项写入 navigator_patron，解锁 dowry。个人标记随继任清除，关联的世界标记和已经入队的追报保留。
 
+## 扩展包自动注册
+
+本轮共 49 份常规公文、13 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+
+1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
+2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
+3. `js/data/events.js` 按类别合并原库与注册包，对四类事件进行全局 ID 去重检查。强制公文还须在 `js/bureau.js` 的 mandatory 设定规则。触发追报用 triggerAfter，目标必须在 CHAIN_EVENTS。扩展包普通选项的四维和好感单项变动均在 −12 至 +15 内。
+4. 运行 `node scripts/register-packs.mjs --check` 与 `node --test`，提交扩展包及生成的注册清单。为旧存档保留已发布的 ID 与选项顺序。
+
+## 常驻议会与特权机构
+
+`js/data/factions.js` 维护名称、图标、派别与支援选项。`js/bureau.js` 处理数值、调度、门槛与速批抽取。`js/office-ui.js` 负责面板、机构标签、关系提示与积压预告。
+
+两组状态均位于 empire，初始各 50，范围 0–100。首任没有出身修正。succeed 在换季前将出身模板 ties 的增量叠加到已有关系上，每层一项母派系 +12、一项宿敌 −8。候选人卡显示四项变化。读档不再次应用。
+
+| 字段 | 含义与可用能力 |
+| --- | --- |
+| council.administratum | 内政与导航联盟，65 可统一页边距 |
+| council.munitorum | 帝国军务部，65 可追认胜利 |
+| council.mechanicus | 火星机械神教，65 可调用备用机组 |
+| council.ecclesiarchy | 帝国国教，65 可特赦朝圣者 |
+| council.inquisition | 异端审判庭，65 可封存议案 |
+| organs.custodes | 禁军皇宫戒备度低于 15，下季首位强插 vigil |
+| organs.astartes | 战团响应度达到 65 可在战线危机请求空降。军力 +12、稳固 +6，战团 −12、军务 +4 |
+| organs.grey_knights | 泰坦圣殿默契达到 40 可驱魔。信仰 +15、见证者清洗使稳固 −12，灰骑士 −10、审判 +5 |
+| organs.assassinorum | 暗影掌控度超过 80，下季强插 blacklist。shadow_order 冷却 3 季，掌控度 +15、禁军 −10、审判 −5、稳固 +13、信仰 −6 |
+
+- 选项和政令用 `favor` 数值映射改变关系。重大公文选项用 `requires` 指定最低好感，所有门槛必须同时满足。界面和引擎独立校验。普通选项可用 `backlog` 调整积压。
+- 选项的 `sect` 写入 `world_bureau_` 加标签名的世界标记，后续通过 requiredWorldFlags 解锁。各派系可同时支持，跨继任保留。
+- summons 与 backlash 布尔值锁定越线后的下季传票，当季恢复也不会取消。若下季开始仍在危险区也会强插。两者占用三份重大公文的前两席，之后按原 due 排队，满额追报不丢弃。未批强制公文在换届后重发。
+
+## 积压与焚毁
+
+- 每季另抽两份不重复的 routines，排除上一季的两份。每项存 eventId 和 choice，调用 `expedite(s,id,index)` 即时批复，不消耗政令。忽略速批不阻止盖印。速批写入 orders，随季度或死亡归档。
+- backlog 初值 20，限制在 0–100。批准拨款 −7、驳回 −4、焚毁 −15。每份未批在盖印或中途殉职时 +9。盖印结算后若大于 80，先扣四项支柱各 3，归零立即殉职，不重复加积压。幸存者再获出身被动。继任保留积压。
+- 隐藏整数 `empire.world_bureaucracy_rot` 不是布尔标记。每焚毁一份累加 1，在第 1、4、7……次焚毁时将 ash 安排至三季后。腐败计数和队列随帝国延续。
+
+## Milestone 3 标识清单
+
+下表所有后缀均须加前缀 `bureau_evt_`，共 42 个新增 ID。
+
+| 类别 | 全部后缀 |
+| --- | --- |
+| 普通常规 | starch、audit、margin、servitors、candles、seal、ink、skull、queue、boots、choirmaster、sausage、stamp、lift、titheboat、copies、veto、ration、vaults、clock |
+| 子派系专属 | bell、specimen、confession、abacus、clone |
+| 延迟追报 | pensions、auction、wax、ash、soot |
+| 强制公文 | vigil、blacklist |
+| 速批 | quill、soap、cup、chair、receipt、dust、paper、bellrope、calendar、permit |
+
+| 写入来源 | 新标记 | 解锁或后果 |
+| --- | --- | --- |
+| starch 首项 | world_bureau_pensions | 2 季后 pensions |
+| audit 首项 | world_bureau_auction | 3 季后 auction |
+| candles 首项 | world_bureau_wax | 2 季后 wax |
+| ash 次项 | world_bureau_soot | 2 季后 soot |
+| malleus 恶魔庭 | world_bureau_malleus | bell |
+| xenos 异形庭 | world_bureau_xenos | specimen |
+| hereticus 异端庭 | world_bureau_hereticus | confession |
+| orthodox 机械教正统派 | world_bureau_orthodox | abacus |
+| cawl 机械教激进考尔派 | world_bureau_cawl | clone |
+| skull 首项 | personal_bureau_skull | 记录私人颅骨任命，继任清除 |
+
 ## 下一轮建议
 
-1. 让更多旗标解锁相互排斥的后续公文，增加清除与过期规则。
-2. 加入固定随机种子的长局模拟，统计各维度崩溃率与政令使用频率，调整数值。
-3. 增设存档导入导出和多槽位，补充跨版本回归测试。
+1. 基于已有千季回归测试统计积压惩罚与机构支援频率，观察低好感下的恢复速度。
+2. 为私人颅骨任命补写任期内专属公文。
+3. 增设存档导出与回滚，扩展包卸载前先迁移活动公文与未结追报。

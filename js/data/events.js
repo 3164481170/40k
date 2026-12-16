@@ -1,3 +1,6 @@
+import { packs } from './pack-registry.js';
+import { DROP, PURGE } from './factions.js';
+
 // 位置参数只在此处使用。引擎读取带字段名的普通 JSON 对象。
 const file = (eventId, source, title, text, choices, extra = {}) =>
   ({ eventId, source, title, text, choices, ...extra });
@@ -6,27 +9,29 @@ const defer = (eventId, delayTurns, flag, personalFlags = []) => ({
   triggerAfter: { eventId, delayTurns }, worldFlags: [flag], personalFlags
 });
 
-export const BASE_EVENTS = [
+const originalBase = [
   file('harvest', '内政部 · 什一税司', '饥馑星域的什一税',
     '农业世界赫利俄斯已连续三季歉收。总督跪求宽免圣税，然而卡迪亚遗军的粮秣仅够维持十七日。税吏呈上两本账簿，一本以吨计，另一本以人计。', [
       order('照额征粮，军需优先', {logistics:14, stability:-10}, defer('brood', 3, 'grain_taken')),
-      order('准予缓征，开仓赈济', {stability:10, logistics:-9}),
+      order('准予缓征，开仓赈济', {stability:10, logistics:-9},{favor:{administratum:-6,ecclesiarchy:5}}),
       order('令国教以圣餐代赈', {faith:6, stability:-5, logistics:-4})
     ]),
   file('shard', '火星机械教', '失落的 STC 碎片',
     '下巢矿工掘出一枚仍在运转的标准建造模板碎片。两支贤者会众已为其归属互判对方犯下技术异端。铸造总监请准秘密试机，唯欧姆尼赛亚可旁观。', [
       order('准许密试，封存记录', {military:13, faith:-8}, defer('tomb', 2, 'trial', ['mars_favor'])),
-      order('移交审判庭圣物库', {faith:9, logistics:-10})
+      order('移交审判庭圣物库', {faith:9, logistics:-10},{favor:{inquisition:8,mechanicus:-7}})
     ]),
   file('shadow', '帝国海军 · 远望哨', '虫巢舰队的阴影',
     '星炬在东部边缘逐点熄灭。最后一名星语者在咬断舌头前，传回了数以万计的进食声。哨站判定泰伦虫巢舰队的前哨生物已抵达外轨。', [
-      order('抽调护航舰队守住航道', {stability:11, military:-12}),
-      order('放弃外环，收拢舰阵', {military:8, stability:-9, faith:-3})
+      order('抽调护航舰队守住航道', {stability:11, military:-12},{favor:{astartes:9,munitorum:6}}),
+      order('放弃外环，收拢舰阵', {military:8, stability:-9, faith:-3}),
+      DROP
     ]),
   file('choir', '星语庭', '第十三声晚祷',
     '巢都下层的工人每日听见十三声钟响。当地圣堂只有十二口钟。告解师循声找到一座混沌邪教礼拜堂，唱诗班却能逐字背诵明日的敕令。', [
       order('收编唱诗班为御用先知', {stability:12, faith:-10}, defer('echo', 2, 'choir_kept')),
-      order('封闭下巢，逐户听取告解', {faith:10, military:-10})
+      order('封闭下巢，逐户听取告解', {faith:10, military:-10}),
+      PURGE
     ]),
   file('house', '导航者领航院', '三眼家族的血债',
     '两大导航者家族在婚礼上互宣绝嗣。如今三百艘满载朝圣者的运输舰停泊虚空，等待一位肯睁开第三只眼的贵胄。', [
@@ -46,7 +51,8 @@ export const BASE_EVENTS = [
   file('waaagh', '极限星域总督府', '绿潮越过防线',
     '兽人 Waaagh! 的咆哮盖过了全频段的求援圣歌。三颗工业卫星已被涂成红色，最后一座船坞仍在催问本季产量定额。', [
       order('停产疏散船坞劳工', {stability:9, logistics:-11}),
-      order('征用民船增援防线', {military:10, stability:-8, logistics:-5})
+      order('征用民船增援防线', {military:10, stability:-8, logistics:-5}),
+      DROP
     ]),
   file('strike', '铸造世界 · 格里亚', '无声的万座熔炉',
     '因润滑圣油遭克扣，铸造世界的劳工集体停工。技术神甫拒绝承认罢工一词，呈报的故障类别为「肉体部件疲劳」。', [
@@ -61,11 +67,12 @@ export const BASE_EVENTS = [
   file('storm', '虚空港务局', '风暴中的归航者',
     '被亚空间风暴吞噬了四百年的运粮船今日归港。谷粒尚温，船员的姓名却全都刻在港口的殉道碑上。', [
       order('卸粮，追认死者服役', {logistics:12, faith:-12}),
-      order('隔离船员，举行安魂弥撒', {faith:8, stability:-10})
+      order('隔离船员，举行安魂弥撒', {faith:8, stability:-10},{favor:{grey_knights:8,ecclesiarchy:6}}),
+      PURGE
     ]),
   file('saint', '国教圣座', '流泪的黄铜圣像',
     '圣像眼窝渗出黑油。数百万朝圣者堵塞军用铁路，只求将额头贴上冰冷的轨枕。机械教的检修申请已被列为亵渎证物。', [
-      order('册封神迹，开放朝圣', {faith:12, logistics:-11}),
+      order('册封神迹，开放朝圣', {faith:12, logistics:-11},{favor:{ecclesiarchy:9,mechanicus:-6}}),
       order('驱散人群，恢复军列', {military:9, faith:-10})
     ]),
   file('fuel', '燃料统筹署', '冰海下的黑金',
@@ -86,7 +93,7 @@ export const BASE_EVENTS = [
   file('ledger', '帝国档案院', '一颗不存在的行星',
     '书记员在誊抄时遗漏了一颗矿业世界。依照圣法，该星已不存在。然而她仍在按时缴纳精金，且不断请求救援。', [
       order('重开卷宗，承认臣民', {stability:9, logistics:-10}),
-      order('接收无主贡物', {logistics:10, stability:-12})
+      order('接收无主贡物', {logistics:10, stability:-12},{favor:{administratum:6,custodes:-7}})
     ]),
   file('relic', '战斗修女会', '殉道者的归途',
     '失守要塞中尚存一截圣女指骨。修会请求抽调最后的预备队迎回圣物。要塞中另有四万伤兵，未列入请求。', [
@@ -130,11 +137,12 @@ export const BASE_EVENTS = [
     ], {conditions:{logistics:{max:30}}})
 ];
 
-export const CHAIN_EVENTS = [
+const originalChains = [
   file('brood', '赫利俄斯 · 失联前夕', '谷仓下的四臂圣父',
     '您征空的粮仓露出了地底孵化室。饥民追随基因窃取者揭竿而起，广播中仍反复播放着您亲署的征粮令。', [
       order('调兵护送税船撤离', {military:-13, logistics:6}, defer('refugees', 1, 'evacuated')),
-      order('焚毁存粮，隔绝疫区', {logistics:-14, faith:8}, defer('refugees', 2, 'scorched'))
+      order('焚毁存粮，隔绝疫区', {logistics:-14, faith:8}, defer('refugees', 2, 'scorched')),
+      DROP
     ]),
   file('refugees', '边境检疫署', '难民船上的摇篮',
     '赫利俄斯的逃难船挤满星港。摇篮里传出整齐划一的哭声。检疫官请求一道足以免除其身后罪责的命令。', [
@@ -144,7 +152,8 @@ export const CHAIN_EVENTS = [
   file('tomb', '火星 · 禁密频段', '墓穴世界苏醒',
     '密试成功了。碎片在一息间唤醒了整颗墓穴世界。贤者们在绿光中消失，最后一条二进制祷文仍在索取追加预算。', [
       order('掩护贤者撤回数据', {military:-14, logistics:7}, defer('cipher', 2, 'data_saved')),
-      order('隔离星球，追责火星', {faith:7, logistics:-13}, defer('cipher', 1, 'mars_accused'))
+      order('隔离星球，追责火星', {faith:7, logistics:-13}, defer('cipher', 1, 'mars_accused')),
+      DROP
     ]),
   file('cipher', '机械教 · 逻辑圣所', '会祈祷的异形算式',
     '墓穴传回的算式已潜入铸造圣典。每当神甫念诵欧姆尼赛亚尊名，流水线就多造出一个没有用途的零件。', [
@@ -154,17 +163,19 @@ export const CHAIN_EVENTS = [
   file('echo', '星语庭 · 逆时回声', '明日的死刑判词',
     '您留下的唱诗班唱出了高领主议会的死刑判词。抄本已在下巢流传，刽子手正排队申请加班津贴。', [
       order('宣布判词乃信仰试炼', {faith:7, stability:-12}, defer('bells', 2, 'prophecy')),
-      order('撤换全部记录官', {stability:6, logistics:-12}, defer('bells', 1, 'purged'))
+      order('撤换全部记录官', {stability:6, logistics:-12}, defer('bells', 1, 'purged')),
+      PURGE
     ]),
   file('bells', '圣堂区', '万钟齐鸣之日',
     '判决之日到了。议会安然无恙，巢都的每一口钟却都长出了舌头，开始逐个念出告密者的姓名。', [
       order('封锁圣堂，撤走证人', {military:-12, stability:9}),
-      order('宣布名单皆为殉道者', {faith:10, stability:-13})
+      order('宣布名单皆为殉道者', {faith:10, stability:-13}),
+      PURGE
     ]),
   file('ransom', '导航者领航院', '独眼者的过路税',
     '蒙您恩准独占航权的家族关闭了航道。他们索要星区税收的一半，作为继续眺望深渊的报酬。', [
       order('照付赎金，保全军运', {logistics:-15, military:8}, defer('pilots', 2, 'paid')),
-      order('撤销特许，征用领航员', {military:-12, stability:5}, defer('pilots', 1, 'revoked'))
+      order('撤销特许，征用领航员', {military:-12, stability:5}, {...defer('pilots', 1, 'revoked'), favor:{administratum:-9,munitorum:7}})
     ]),
   file('pilots', '海军航道署', '盲航者的遗产',
     '家族内战最后的幸存者献上亡母的航海图。图中有一条直达泰拉的捷径，沿途标记全是失踪舰只的名字。', [
@@ -172,3 +183,15 @@ export const CHAIN_EVENTS = [
       order('销毁星图，举行追思礼', {faith:9, logistics:-11})
     ])
 ];
+
+const collect = key=>packs.flatMap(pack=>pack[key] ?? []);
+export const BASE_EVENTS = [...originalBase,...collect('BASE_EVENTS')];
+export const CHAIN_EVENTS = [...originalChains,...collect('CHAIN_EVENTS')];
+export const INTERVENTIONS = collect('INTERVENTIONS');
+export const ROUTINE_EVENTS = collect('ROUTINE_EVENTS');
+
+const ids = new Set();
+for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVENTS]) {
+  if (ids.has(e.eventId)) throw Error('重复公文编号 '+e.eventId);
+  ids.add(e.eventId);
+}
