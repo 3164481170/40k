@@ -566,3 +566,119 @@ article.legend.open{
   #date{font-size:13px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){.sector.cut{animation:none}}
+
+/* 帝国纪元、黄金王座与远征 */
+#imperium,#throne,#vault,#charter,#charter button,.heir{display:flex;align-items:center;gap:12px}
+#imperium{margin-top:14px;border-block:1px solid #685335;
+  background:linear-gradient(110deg,#231e14,#121814 47%,#272316);padding:8px 16px;justify-content:space-between;color:var(--bright)}
+#imperium b,#vault{font:700 17px/1.5 var(--serif);letter-spacing:.6px}
+#imperium span{font:12px/1.55 "Noto Sans CJK SC",sans-serif;color:#c2b59a;letter-spacing:.4px}
+#age{display:flex;align-items:center;gap:14px}
+#throne{padding:0 24px;gap:10px;border-inline:1px solid var(--line)}
+#throne svg,#vault svg{width:26px;height:26px}
+#throne strong{margin:0 10px;font:700 19px var(--mono)}
+#throne i{display:block;height:4px;background:#4d4433;margin-top:3px}
+#throne i i{background:repeating-linear-gradient(90deg,#dfbc75 0 7px,#694d27 7px 9px)}
+#throne.warning,#throne.warning span{color:#ff9988}
+#throne.warning i i{background:#d64536}
+#vault,.heir,#charter button{color:var(--bright);min-height:44px;border:1px solid #856635;background:linear-gradient(#3d3322,#241f16);padding:5px 16px}
+#vault:hover,.heir:hover,#charter button:enabled:hover{border-color:var(--bright);background:#40321c}
+.heir{margin:14px auto 0}
+#galaxy{margin-top:10px}
+#charter{border-top:1px solid #484130;padding:10px 18px;justify-content:center;gap:24px;background:#101918;font-size:13px}
+#charter small{color:#a3c9b2;letter-spacing:.4px;display:block}
+#charter button{font-size:14px;flex:none;gap:6px}
+#charter button:disabled{filter:grayscale(1);opacity:.56}
+.omen{font-size:12px;color:#d4b0ee;letter-spacing:.1px;line-height:1.55}
+.option .omen{margin-left:auto;text-align:right}
+.stamps .omen{margin-top:4px}
+.stamps button{padding:6px 4px}
+.result:not(:empty){padding:10px 16px;background:#101e19;color:#a7d8ba;border-left:2px solid #74a88b;font-size:13px;line-height:1.8}
+.done:not(.open){opacity:1}
+.done:not(.open) .cover{opacity:.78}
+#verdict{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,700px);
+  z-index:6;background:#102319f7;border:1px solid #87b18e;color:#c3e4cb;padding:10px 18px;box-shadow:0 6px 28px #000b;font-size:14px;pointer-events:none}
+
+/* 泰拉圣物殿堂 */
+#reliquary{width:min(900px,94vw);max-height:90dvh;padding:20px 24px 24px;
+  background:radial-gradient(ellipse at top,#39301f50,transparent 70%),#101513;scrollbar-color:#70603b #101513}
+.vault-head,.relic-tabs,.vault-head button,.artifact h3,.altar button{display:flex;align-items:center}
+.vault-head{justify-content:space-between;gap:8px}
+.vault-head button{color:#cebd9c;font-size:13px;min-height:44px}
+.vault-hint{font-size:13px;color:#c9bb9d;margin-bottom:12px}
+.altars,.artifacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.altar{display:grid;grid-template-columns:1fr auto;align-items:stretch}
+.altar button,.relic-tabs button,.artifact button{min-height:44px;border:1px solid var(--line);font-size:14px;color:var(--bright)}
+.altar button{gap:6px;padding:7px 5px;min-height:58px}
+.altar button:disabled{color:#938b7e}
+.altar button[data-remove]{color:#df9987;font-size:12px;border-left:0}
+.altar [aria-pressed=true],.relic-tabs [aria-pressed=true]{background:#3b3020;border-color:var(--gold);box-shadow:inset 0 0 0 3px #161712}
+.relic-tabs{margin-top:16px}
+.relic-tabs button{flex:1}
+#reliquary button:hover:enabled{background:#3d3525;color:#ffdfa1}
+.vault-sub{font-weight:400;font-size:13px;margin:12px 0;color:#b6a88f}
+.artifacts{--glow:#bda36f}
+.artifacts.forbidden{--glow:#ce94e8}
+.artifacts.crusade{--glow:#a6c0dc}
+.artifacts.ecclesiarchy{--glow:#e9ae93}
+.artifact{padding:15px;display:flex;flex-direction:column;gap:9px;align-items:stretch;min-width:0;background:#141917;border:1px solid #32362d;color:#a7aba2;font-size:13px}
+.artifact.known{background:linear-gradient(135deg,#25271f,#191c18);border-color:#72603d;color:#e2d7bd}
+.artifact.worn{border-color:#7fa986;background:#15261e}
+.artifact h3{margin:0;gap:8px;font:700 16px/1.55 var(--serif)}
+.artifact.known h3,.artifact.known>div{color:var(--glow)}
+.artifact h3 svg{border:1px solid currentColor;width:32px;height:32px;padding:4px;transform:rotate(-5deg);border-radius:50%}
+.artifact p{font-size:13px;line-height:1.6;margin:0}
+.artifact small,.artifact button{margin-top:auto}
+.artifact small{border-top:1px solid #353729;padding-top:8px;letter-spacing:0}
+.artifact button{background:#332b1c;border-color:#826a42}
+.artifact button:disabled{background:transparent;color:#b8b89f;border-color:#484e3e}
+.worn button:disabled{color:#92d6a4}
+@media(max-width:1100px){
+  #age,#vault{display:grid;gap:0}
+  #vault{grid-template-columns:auto 1fr;column-gap:8px}
+  #vault svg{grid-row:1/3}
+  #throne{padding:0 14px}
+  #imperium{padding:6px 12px;gap:8px}
+}
+@media(max-width:899px){
+  #imperium b,#vault{font-size:15px}
+  #imperium span{font-size:11px}
+  #throne svg{display:none}
+  #throne{border:none;padding:0}
+  #throne strong{margin:0 4px}
+  #charter{gap:10px;padding:10px}
+  .artifacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #imperium{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin-top:10px;padding:9px}
+  #age{grid-column:1/-1;display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #544630;padding-bottom:6px}
+  #age span{text-align:right}
+  #throne span{display:block}
+  #throne svg{display:block}
+  #vault{padding:5px 10px}
+  #charter{flex-direction:column-reverse;text-align:center;gap:6px;font-size:12px}
+  #charter button{width:100%}
+  #verdict{bottom:8px;font-size:12px;padding:8px 12px}
+  #reliquary{padding:9px 12px 14px}
+  #reliquary h2{font-size:17px;gap:6px}
+  .relic-tabs{margin-top:9px}
+  .relic-tabs button,.vault-hint,.vault-sub{font-size:12px}
+  .altars{gap:5px}
+  .altar{display:flex;flex-direction:column}
+  .altar button{font-size:12px;line-height:1.35;flex:1}
+  .altar button[data-remove]{min-height:42px;border:1px solid var(--line);border-top:0;flex:none}
+  .altar svg{display:none}
+}
+@media(max-width:525px){
+  .artifacts{grid-template-columns:100%;gap:8px}
+  .artifact{padding:10px 13px;gap:6px}
+  .artifact h3{font-size:15px}
+  .artifact h3 svg{width:26px;height:26px}
+}
+@media(max-width:380px){
+  #throne svg,#vault svg{display:none}
+  #vault{display:flex;flex-direction:column;gap:0}
+  #imperium b,#vault{font-size:14px}
+  #age b{flex:none}
+  .stamps .omen{font-size:11px}
+}

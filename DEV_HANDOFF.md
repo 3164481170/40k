@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.5 · Milestone 6
+# 神圣泰拉 · 高领主沉思者终端 V1.6 · Milestone 7
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 38 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 49 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -15,21 +15,21 @@
 
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
-| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports | 跨领主延续，只有硬重置清除 |
-| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
-| 根级流程 | version、files、routines、orders、edict、ending、candidates | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、treason、fallen_ 加神名键或 ruin |
+| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions | 跨领主延续，只有硬重置清除 |
+| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters、equippedRelics | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
+| 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、treason、fallen_ 加神名键、ruin 或 night |
 
 - turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
-- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:5`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。version 4 补入五域默认值、空回执队列与增援额度。按 eventId 更新当季与历史传奇署名及禁军终幕改称的选项，保留原有决定和追报进度。渲染后覆盖原槽位。
+- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:6`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。version 4 补入五域默认值、空回执队列与增援额度。按 eventId 更新当季与历史传奇署名及禁军终幕改称的选项，保留原有决定和追报进度。version 5 补入王座 80、空的远征队与供奉槽、独立图鉴，不追扣过去季度的王座损耗。渲染后覆盖原槽位。
 - 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。未实现跨设备同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
-- `js/data/edicts.js` 现有十项政令，包括 shadow_order 与三项净化政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
+- `js/data/edicts.js` 现有十二项政令，包括 shadow_order、三项净化政令与两项王座政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
 
 ## 陨落与继任
 
-1. 决策先应用数值、两类标记和追报，先检查太阳星域覆灭，再检查堕落、叛国，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
+1. 决策先应用数值、两类标记和追报，先检查王座熄灭和太阳星域覆灭，再检查堕落、叛国，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
 2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
 3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。顶部销毁按钮与覆灭页重开共用确认框，确认后调用 newGame 覆盖时间线。
-4. 每季先置入禁军、刺客庭强制公文，再按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
+4. 每季先置入到期的远征战报、禁军与刺客庭强制公文，再按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
 
 ## 出身配置
 
@@ -86,11 +86,11 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-本轮共 83 份常规公文、35 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+本轮共 103 份常规公文、35 份延迟追报、4 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
 1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
-3. `js/data/events.js` 按类别合并原库与注册包，对四类事件进行全局 ID 去重检查。强制公文还须在 `js/bureau.js` 的 mandatory 设定规则。触发追报用 triggerAfter，目标必须在 CHAIN_EVENTS。扩展包普通选项的四维和好感单项变动均在 −12 至 +15 内。
+3. `js/data/events.js` 按类别合并原库与注册包，对四类事件进行全局 ID 去重检查。强制公文的入口包括 `js/bureau.js` 的 mandatory 与 `js/expeditions.js` 的 arrivals。触发追报用 triggerAfter，目标必须在 CHAIN_EVENTS。扩展包普通选项的四维和好感单项变动均在 −12 至 +15 内。
 4. 运行 `node scripts/register-packs.mjs --check` 与 `node --test`，提交扩展包及生成的注册清单。为旧存档保留已发布的 ID 与选项顺序。
 
 ## 常驻议会与特权机构
@@ -106,19 +106,19 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 | council.mechanicus | 火星机械神教，65 可调用备用机组 |
 | council.ecclesiarchy | 帝国国教，65 可特赦朝圣者 |
 | council.inquisition | 异端审判庭，65 可封存议案 |
-| organs.custodes | 禁军皇宫戒备度低于 15，下季首位强插 vigil |
+| organs.custodes | 禁军皇宫戒备度低于 15，下季强插 vigil |
 | organs.astartes | 战团响应度达到 65 可在战线危机请求空降。军力 +12、稳固 +6，战团 −12、军务 +4 |
 | organs.grey_knights | 泰坦圣殿默契达到 40 可驱魔。信仰 +15、见证者清洗使稳固 −12，灰骑士 −10、审判 +5 |
 | organs.assassinorum | 暗影掌控度超过 80，下季强插 blacklist。shadow_order 冷却 3 季，掌控度 +15、禁军 −10、审判 −5、稳固 +13、信仰 −6 |
 
 - 选项和政令用 `favor` 数值映射改变关系。重大公文选项用 `requires` 指定最低好感，所有门槛必须同时满足。界面和引擎独立校验。普通选项可用 `backlog` 调整积压。
 - 选项的 `sect` 写入 `world_bureau_` 加标签名的世界标记，后续通过 requiredWorldFlags 解锁。各派系可同时支持，跨继任保留。
-- summons 与 backlash 布尔值锁定越线后的下季传票，当季恢复也不会取消。若下季开始仍在危险区也会强插。两者占用三份重大公文的前两席，之后按原 due 排队，满额追报不丢弃。未批强制公文在换届后重发。
+- summons 与 backlash 布尔值锁定越线后的下季传票，当季恢复也不会取消。若下季开始仍在危险区也会强插。两者排在到期返航战报之后，优先于普通追报，普通追报按原 due 排队，满额追报不丢弃。未批强制公文在换届后重发。
 
 ## 积压与焚毁
 
 - 每季另抽两份不重复的 routines，排除上一季的两份。每项存 eventId 和 choice，调用 `expedite(s,id,index)` 即时批复，不消耗政令。忽略速批不阻止盖印。速批写入 orders，随季度或死亡归档。
-- backlog 初值 20，限制在 0–100。批准拨款 −7、驳回 −4、焚毁 −15。每份未批在盖印或中途殉职时 +9。盖印结算后若大于 80，纳垢注视 +5，先扣四项支柱各 3，归零立即殉职，不重复加积压。幸存者再获出身被动。继任保留积压。
+- backlog 初值 20，限制在 0–100。批准拨款 −7、驳回 −4、焚毁 −15。每份未批在盖印或中途殉职时 +9，叠加时代与圣物修正。盖印结算后若大于 80，纳垢注视 +5，先扣四项支柱各 3，归零立即殉职，不重复加积压。幸存者再获出身被动。继任保留积压。
 - 隐藏整数 `empire.world_bureaucracy_rot` 不是布尔标记。每焚毁一份累加 1，在第 1、4、7……次焚毁时将 ash 安排至三季后。腐败计数和队列随帝国延续。
 
 ## Milestone 3 标识清单
@@ -212,7 +212,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## Milestone 5 · 第四十一千年的传奇
 
-`js/data/packs/pack_legends.js` 在静态注册表中加载。六条人物线各含四幕，共 24 份直连公文。另有 4 份独立边境事件。每个开篇与独立事件进入 BASE_EVENTS，二至四幕进入 CHAIN_EVENTS。全库共 130 份，存档版本见双层状态与存档章节。
+`js/data/packs/pack_legends.js` 在静态注册表中加载。六条人物线各含四幕，共 24 份直连公文。另有 4 份独立边境事件。每个开篇与独立事件进入 BASE_EVENTS，二至四幕进入 CHAIN_EVENTS。全库共 152 份，存档版本见双层状态与存档章节。
 
 ### 人物铭牌与日志
 
@@ -305,15 +305,15 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 {"stability":65,"titheYield":1,"crisis":false,"isDarkImperium":false,"darkLeft":0}
 ```
 
-- 重大公文可直接配置 `"segmentum":"ultima"`。老公文在 `js/data/events.js` 按 ID 或传奇线补齐。当前 101 份公文已标注星域。未标注的公文、速批和政令不直接影响防线。
+- 重大公文可直接配置 `"segmentum":"ultima"`。老公文在 `js/data/events.js` 按 ID 或传奇线补齐。当前 121 份公文静态标注星域，另有两份返航战报动态使用出发地。未标注的公文、速批和政令不直接影响防线。
 - 本地防线变化取 `Math.round(0.8 × 稳固变化 + 0.5 × 军力变化 + 0.25 × 后勤变化 + 0.2 × 信仰变化)`，使用选项标称值，缺项按 0。防线 ≤15 置 crisis，恢复至 ≥30 才解围。太阳星域归零直接进入不可继任的 `ending='ruin'`，刷新保留覆灭现场。只有确认销毁才能重开。
 - 每域产出为 `titheYield × stability / 65`，濒危时产出为零。盖印时先合计再取整，减去 5 点驻防开支后计入后勤。初始净额为 0。每个濒危星域每季另扣军力 2。与积压及丑闻合并判定，存活后才应用领主被动。
-- `reinforce(state, id, resource)` 从 engine 导出。选取 logistics 或 military，余额必须大于 8，扣 8 并恢复最多 22 点防线。成功后 reinforced 记录星域键，下一季重置为 null。资源不足、满防、已增援、无效参数或结局中均返回 false，不扣费。
+- `reinforce(state, id, resource)` 从 engine 导出。选取 logistics 或 military，余额必须大于 8，扣 8 并基础恢复最多 22 点防线，调兵玺另加 10 点。成功后 reinforced 记录星域键，下一季重置为 null。资源不足、满防、已增援、无效参数或结局中均返回 false，不扣费。
 
 ### 星炬断联和回执
 
-- turn 从 0 算起。经过 12 季后（turn ≥ 12），或在 `storm` 的首项「卸粮，追认死者服役」取得永久世界标记 `world_warp_storm` 后，进入新季度时分别掷骰。只有朦胧星域与远东边疆可能断联。持续 2、3、4 季等概率，darkLeft 含当前季。递减至 0 的当季恢复通讯，不再抽取。断联与濒危独立。
-- 断联区公文预览统一为「??? · 亚空间杂讯屏蔽」。继续执行低语、凭据、派系与支援门槛。批示当场改变数值、写入标记、排定追报并检查死亡，编年史当季仅收到待收提示。
+- turn 从 0 算起。经过 12 季后（turn ≥ 12），或在 `storm` 的首项「卸粮，追认死者服役」取得永久世界标记 `world_warp_storm` 后，或王座稳定性 ≤25 时，进入新季度时分别掷骰。只有朦胧星域与远东边疆可能断联。持续 2、3、4 季等概率，darkLeft 含当前季。递减至 0 的当季恢复通讯，不再抽取。断联与濒危独立。
+- 断联区公文在来源处标记「???」，选项遵循全局决策迷雾。继续执行低语、凭据、派系与支援门槛。批示当场改变数值、写入标记、排定追报并检查死亡，编年史当季仅收到待收提示。
 - pendingReports 保存 `{due: turn+1, order, summary}`。order 沿用批示字符串或传奇快照，summary 按截断后的实际差额生成。正常推进和继任都通过 nextQuarter 调用 rotateGalaxy，向新季度日志投递一次回执并移出队列。回执不重复扣费，不占用三份公文名额，也不改变 delayedQueue。
 - 用 `node --test tests/galaxy.test.mjs` 验证五域收支、增援额度、停税与解围、风暴提前触发、断联时长、跨任回执、覆灭、迁移和 24 份直连。
 
@@ -326,7 +326,81 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 | soundEnabled()、setSound(on) | 默认开启。独立键 terra.audio.enabled 存 on/off，关闭时淡出主增益。硬重置保留偏好 |
 | unlockAudio() | 页面点击捕获阶段调用，首次允许播放时创建上下文，暂停时尝试恢复 |
 | play(cue) | relay 为电报切换或选星，seal 为批示、盖印或增援，warp 为低语嗡鸣，alarm 为双音警报 |
-| audioSnapshot(state)、feedback(before, now) | 每次渲染比对。腐化升高或任一注视上穿 40 触发 warp。四维、忠诚、议会、机构或防线从 ≥15 跌至 <15，或出现新断联域时触发 alarm。初次加载和重置不补放 |
+| audioSnapshot(state)、feedback(before, now) | 每次渲染比对。腐化升高或任一注视上穿 40 触发 warp。四维、忠诚、议会、机构或防线从 ≥15 跌至 <15，出现新断联域或王座从 >25 跌至 ≤25 时触发 alarm。初次加载和重置不补放 |
+
+## Milestone 7 · 决策迷雾、圣物殿堂、王座与远征
+
+### 决策迷雾与批示回执
+
+- 重大公文和速批共用 `js/receipts.js`。默认不渲染具体变动、派系倾向、后续预告或效果箭头。行动文字、前置凭据、机构好感门槛及低语样式保留。政令确认框和星图操作仍显示明码成本。
+- `omen(lord,action,region)` 在供奉 `revealDirection:true` 时返回方向，如「稳固 ↑ · 后勤 ↓」。方向来自配置及圣物减免，数值封顶时实际变动可能为零。破雾不绕过资格校验。
+- `resolve` 在应用批示、派系献礼与返航奖励前后采样。`files[].result` 或 `routines[].result` 保存截断后的实际差额，包含四维、忠诚、腐化、四神、议会、机构、积压、王座、各域防线与税率，以及新圣物。隐藏的焚毁计数和未到期追报仍保密。季度损耗与继任调整不归入批示。旧档无差额的已批项目不回算。
+- 卡片、浮动回执和本季日志即时显示结果，`lastDecision` 标记末次批示，以便在致死现场查看。盖印或殉职时按原流程归档。传奇快照增设 result。暗面批后也能查看实效，正式日志仍按 pendingReports 到下一季投递，避免二次结算。
+
+### 收藏与供奉
+
+`js/data/relics.js` 导出 `IMPERIAL_RELICS` 数组及按 id 索引的 RELICS。每类六件。示例为默认解锁的预言圣物。
+
+```json
+{
+  "category": "forbidden",
+  "id": "stone",
+  "name": "灵族先知灵魂石",
+  "inscription": "石中囚徒只肯指出歧路，不肯报出代价。",
+  "effects": {"revealDirection": true, "corruption": 2}
+}
+```
+
+| category | 六个稳定 ID，首项为初始收藏 |
+| --- | --- |
+| archaeotech | stc、scribe、phase、kiln、loom、census |
+| ecclesiarchy | blood、codex、candle、tongue、censer、shroud |
+| crusade | banner、splinter、oath、standard、seal、drum |
+| forbidden | stone、obelisk、dial、mirror、coffer、choir |
+
+- `effects.stats` 与 `effects.favor` 为每季四维、机构或派系增量映射。`backlog` 和 `corruption` 是每季有符号增量。`decayShield` 减少王座季耗，最低为零。`aidBonus` 叠加在基础防线增援 22 上。`corruptionShield` 只削减公文、速批和政令带来的正腐化，不抵消时代与圣物的持续代价。`revealDirection` 取逻辑或。其余同类修正相加。数值上限、死亡与传票校验仍执行。
+- `js/vault.js` 负责收藏、献礼、供奉检查和效果汇总。图鉴以 `{"unlockedRelicIds":["stc","blood","banner","stone"]}` 独立写入同源 LocalStorage 的 `terra.vault.v1`，也在主档根级保存副本。读写合并两份已知 ID 并去重。销毁时间线只重开主档，清除站点数据会丢失本机收藏。
+- `equip(s,index,id)` 使用零基下标。槽位按顺序填入，最多三件且不可重复。传 null 撤下并前移后续圣物。供奉、替换、撤下每次消耗内政 2，余额不足不执行。`lord.equippedRelics` 只保存当前领主的装备。陨落时复制给 `heirRelics`，可在候选页免费调整，确认继任才写入新领主。两种终局只能查阅。
+- 事件或选项可写 `"grantRelicId":"phase"`，选项优先，签批时发放，重复不补偿。合库时检查奖励 ID。`giftFrom` 是关联的席位或机构键，达到 85 自动献礼。内政、火星、国教、审判、禁军、灰骑士、战团、军务、刺客庭依次对应 scribe、phase、codex、candle、splinter、oath、standard、seal、mirror。读档补查门槛。所有未收录圣物均在远征奖池内。
+
+### 王座与时代
+
+`empire.throneStability` 初始 80，整数 0–100。`js/era.js` 以 `empire.turn + 1` 推导当前绝对季度。当前季度使用当季规则，继任不重置。中途殉职也结算一次王座、积压与防线压力。封印结算致死不再重复扣费。
+
+| 绝对季度 | 时代 | 王座基础季耗 | 额外压力 |
+| --- | --- | --- | --- |
+| Q1–Q16 | I · 漫长守望 | 3 | 积压 +3，计入 80 警戒判定 |
+| Q17–Q36 | II · 猩红大裂隙 | 4 | 腐化 +1 |
+| Q37 起 | III · 利维坦之影 | 3 | 五域防线各 −2，先结算防线再核算税收 |
+
+- 选项 `throneDelta` 即时改变王座。稳定性 ≤25 显示星炬警报，首次越线通过 Web Audio 播放 alarm。下季起即使不足 12 季也能断联，朦胧星域与远东边疆概率分别升至 60% 和 45%。恢复至 26 或更高按原规则处理。已有干扰继续倒计时。
+- 王座归零触发 `ending='night'`「泰拉永夜 · 星炬熄灭」。依次判定永夜、太阳星域沦陷、堕落、叛国、四维归零。前两种终局没有继任者。
+- `black_ships` 黑衣舰队灵能者大征召冷却 4 季，王座 +18、稳固 −8、积压 +12。`levy:true` 从五域无放回抽两域，各扣防线 10，可能令泰拉沦陷。`throne_repair` 火星黄金王座紧急维护冷却 3 季，王座 +12、后勤 −16、火星 −14。共用原有每季政令额度。
+
+### 行商浪人特许状
+
+`launch(s,region,random)` 从 engine 导出。星图选中节点为出发地。一次消耗后勤 12、军力 10，两项扣后均须大于零。独立于政令和增援，每次最多两支在途或待签收的队伍。`empire.expeditions` 随帝国和存档延续。
+
+```json
+[{"eventId":"rogue_evt_ark","region":"ultima","due":5,"roll":0.42}]
+```
+
+- `js/expeditions.js` 在出发时确定两个可用战报名额之一，due 为当前 turn 加 3–5，roll 为 [0,1) 的奖励抽签值。返航按 due 强插三份额内，随后安排禁军、刺客庭、到期追报、常规事件。若双船与两份传票撞期，刺客庭顺延。未签收队伍继续占位，继任者下一季重新收到战报。
+- 战报使用出发星域的断联与防线规则。任选一项签收时只发一次奖励。roll < 0.75 时从当下未收录池均匀取一件，其余情况或图鉴已满时出发星域 titheYield 永久 +0.5，重开时间线时恢复默认税率。
+
+### 新增事件与标记
+
+`js/data/packs/pack_throne_rogue.js` 由 pack-registry.js 注册。共 20 份常规公文和 2 份强制战报。未新增 worldFlags 或 personalFlags。`levy` 和 `revealDirection` 是配置字段，不写入标记数组。
+
+| 来源 | 完整 eventId |
+| --- | --- |
+| 王座值守 | throne_evt_minute、throne_evt_vein、throne_evt_choir、throne_evt_manual、throne_evt_knees、throne_evt_ash、throne_evt_winter、throne_evt_vacancy |
+| 黑衣舰队 | throne_evt_hush、throne_evt_roll、throne_evt_lullaby、throne_evt_cargo、throne_evt_blind |
+| 行商探勘 | rogue_evt_port、rogue_evt_glass、rogue_evt_bride、rogue_evt_lantern、rogue_evt_coin、rogue_evt_choir、rogue_evt_snow |
+| 返航战报 | rogue_evt_ark、rogue_evt_bell |
+
+`tests/relics.test.mjs` 覆盖迷雾、实际差额、收藏迁移、继任供奉、禁忌代价、时代边界、王座警戒与终局、两种政令、双船返航和全图鉴奖励。另用 Chromium 检查 320、390、768、900、1360 px 视口的图鉴、批示、远征与继任。
+
 
 ## 下一轮建议
 

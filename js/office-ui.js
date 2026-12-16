@@ -1,4 +1,5 @@
-import { COUNCIL, ORGANS, FACTIONS, SECTS, influence } from './data/factions.js';
+import { omen } from './receipts.js';
+import { COUNCIL, ORGANS, FACTIONS, influence } from './data/factions.js';
 import { projected, LEAK, routineMap } from './bureau.js';
 import { icon } from './icons.js';
 
@@ -13,10 +14,19 @@ export function favors(changes={}) {
 export function requirements(action) {
   const parts=Object.entries(action.requires ?? {}).map(([key,n])=>FACTIONS[key][1]+' ≥ '+n);
   if(action.legacyHint) parts.push(action.legacyHint);
-  if(action.summonCustodes) parts.push('下季禁军质询');
-  if(action.sect) parts.push(SECTS[action.sect]);
-  if(action.backlog) parts.push('积压 '+delta(action.backlog));
   return parts.length?`<small class="condition">${parts.join(' · ')}</small>`:'';
+}
+
+export function preview(lord,c,region) {
+  const hint=omen(lord,c,region);
+  return hint?`<span class="omen">${hint}</span>`:'';
+}
+
+// 旧存档中没有回执，不推算历史数值。
+export function showResults(selector,files) {
+  document.querySelectorAll(selector).forEach((line,i)=>{
+    line.textContent=files[i].result??'';
+  });
 }
 
 export function agencyTags(e,empire) {
@@ -48,8 +58,9 @@ export function officePanels(s) {
     return `<div class="slip"><div>${e.title}</div>${choice!==null?
       `<span class="signed">已办 · ${e.choices[choice].label}</span>`:
       `<div class="stamps">${e.choices.map((c,i)=>`<button data-slip="${eventId}" data-choice="${i}">
-        ${c.label}<small>积压 ${c.backlog}</small></button>`).join('')}</div>`}</div>`;
-  }).join('')+`<p>拨款消耗后勤 3，稳固 +2，内政 +4。驳回稳固 −2，内政 −3。焚毁内政 −5，禁军 −4。灰烬也会留下案底。</p>`;
+        ${c.label}${preview(s.lord,c)}</button>`).join('')}</div>`}<div class="result"></div></div>`;
+  }).join('');
+  showResults('#redTape .result',s.routines);
   const next=projected(s);
   $('#outlook').innerHTML=`<span>每份未批 +9 · 盖印后积压 ${next}/100</span><span class="${next>80?'loss':''}">${next>80?'本季四维各 −'+LEAK:'超过 80 四维各 −'+LEAK}</span>`;
 }

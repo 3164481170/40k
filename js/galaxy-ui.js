@@ -1,3 +1,5 @@
+import { powers } from './vault.js';
+import { canLaunch } from './expeditions.js';
 import { SECTORS, AID_COST, AID_POWER, endangered, yieldOf, quarterBalance } from './galaxy.js';
 import { icon } from './icons.js';
 
@@ -39,7 +41,7 @@ function sky() {
   </svg>`;
 }
 
-export function initMap(onAid) {
+export function initMap(onAid,onLaunch) {
   $('#galaxy-title').insertAdjacentHTML('afterbegin',icon('stability'));
   $('#chart').innerHTML=sky()+keys.map(id=>{
     const [x,y]=SECTORS[id].point;
@@ -50,6 +52,9 @@ export function initMap(onAid) {
     if(!button) return;
     selected=button.dataset.sector;
     onAid(selected,null);
+  };
+  $('#charter').onclick=event=>{
+    if(event.target.closest('button:enabled')) onLaunch(selected);
   };
   $('#sector-panel').onclick=event=>{
     const button=event.target.closest('[data-resource]');
@@ -81,7 +86,7 @@ export function drawMap(s) {
       <span class="signal">${[z.isDarkImperium?'断联 '+z.darkLeft+' 季':'',endangered(z)?'濒危':''].filter(Boolean).join(' · ')||'星炬在线'}</span>`;
   }
   const z=zones[selected],meta=SECTORS[selected];
-  const crisis=endangered(z), power=Math.min(AID_POWER,100-z.stability);
+  const crisis=endangered(z), power=Math.min(AID_POWER+powers(lord).aidBonus,100-z.stability);
   const note=crisis?'濒临沦陷 · 停税，军力 −2/季 · 恢复至 30 解围':
     selected==='solar'?'防线归零将终结帝国，无法继任':'防线降至 15 将停税并拖累军力';
   const aid=empire.reinforced?'本季已驰援'+SECTORS[empire.reinforced].name:
@@ -93,6 +98,14 @@ export function drawMap(s) {
     <div class="${crisis?'loss':''}">${note}</div>
     <b>${aid}</b>
     <div class="aid">${['logistics','military'].map(k=>`<button data-resource="${k}" ${s.ending || empire.reinforced || !power || lord.stats[k]<=AID_COST?'disabled':''}>${icon(k)}${k==='logistics'?'后勤':'军力'} −${AID_COST}</button>`).join('')}</div>`;
+  const voyages=empire.expeditions.map(v=>{
+    const left=v.due-empire.turn;
+    return SECTORS[v.region].name+' · '+(left<=0?'待签收':left+' 季后返航');
+  });
+  const charterStatus=voyages.length===2?'远征满额':canLaunch(s)?'颁发《行商浪人特许状》':'储备不足，无法出航';
+  $('#charter').innerHTML=`<button ${canLaunch(s)?'':'disabled'}>${icon('ship')}${charterStatus}</button>
+    <div><b>${meta.name}出航</b> · 后勤 −12 / 军力 −10 · 航期 3–5 季
+    <small>远征 ${voyages.length}/2　${voyages.join('　')||'返航可获圣物或永久增加本域税率'}</small></div>`;
   $('#tithe').textContent=`五域税收 ${balance.tax} · 驻防开支 5 · 本季后勤 ${signed(balance.logistics)} / 军力 ${signed(balance.military)}`;
 }
 

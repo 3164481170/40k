@@ -1,10 +1,12 @@
+import { regalia, openVault } from './vault-ui.js';
+import { terminal, powers } from './vault.js';
 import { soundEnabled, setSound, unlockAudio, play, audioSnapshot, feedback } from './audio.js';
-import { SECTORS, defenseDelta } from './galaxy.js';
+import { SECTORS } from './galaxy.js';
 import { initMap, drawMap, resetMap } from './galaxy-ui.js';
 import { allowed, visible } from './warp.js';
 import { renderMind, gazeReport, mindCosts, interventionHint } from './warp-ui.js';
-import { favors, requirements, agencyTags, officePanels } from './office-ui.js';
-import { reinforce, expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
+import { favors, requirements, preview, showResults, agencyTags, officePanels } from './office-ui.js';
+import { launch, reinforce, expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
 import { FACTIONS } from './data/factions.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { identity, succession, lineage } from './lineage.js';
@@ -45,7 +47,18 @@ initMap((id,resource)=>{
     play('seal');
     render();
   }
+},id=>{
+  if(launch(state,id)) { play('seal'); render(); }
 });
+$('#vault').onclick=()=>openVault(state,render);
+let notice;
+function reveal(file) {
+  const line=$('#verdict');
+  clearTimeout(notice);
+  line.textContent=file.result;
+  line.hidden=false;
+  notice=setTimeout(()=>line.hidden=true,4800);
+}
 const chevron = icon('down');
 
 $('#crest').innerHTML = crest;
@@ -71,13 +84,13 @@ function stats() {
   }).join('');
   previous = {...state.lord.stats};
 }
-function impacts(action,region) {
+function edictCosts(action) {
   const {effects,favor}=action;
-  const n=region?defenseDelta(effects):0;
-  const defense=n?`<span class="${n>0?'up':'loss'}">防线${n>0?'+':''}${n}</span>`:'';
+  const extras=[['王座',action.throneDelta],['积压',action.backlog]].filter(([,n])=>n)
+    .map(([k,n])=>`<span>${k} +${n}</span>`).join('');
   return '<span class="effects">'+Object.entries(effects).map(([k,v])=>
     `<span class="${v>0?'up':'loss'}">${names[k][1]}${(v>0?'+':'')+v}</span>`
-  ).join('')+favors(favor)+mindCosts(action)+defense+'</span>';
+  ).join('')+favors(favor)+mindCosts(action)+extras+'</span>';
 }
 function legendPlate({legendCharacter,phase}) {
   if(!legendCharacter) return '';
@@ -101,13 +114,14 @@ const artwork = new Map();
 function files() {
   const left = state.files.filter(f=>f.choice===null);
   $('#count').textContent = '已批示  '+(3-left.length)+' / 3';
-  $('#files').innerHTML = state.files.map(({eventId,choice},i)=>{
+  $('#files').innerHTML = state.files.map(({eventId,choice,region:port},i)=>{
     const e = EVENTS.get(eventId);
     const done = choice!==null, open = active===eventId;
     const follow = CHAIN_EVENTS.includes(e);
-    const region=SECTORS[e.segmentum];
-    const dark=state.empire.segmentums[e.segmentum]?.isDarkImperium;
-    const origin=region?`<div class="origin ${dark?'noise':''}">${region.name} · ${dark?'星炬黯淡 · 亚空间通讯干扰 · 下季回执':region.detail}</div>`:'';
+    const sector=port??e.segmentum;
+    const region=SECTORS[sector];
+    const dark=state.empire.segmentums[sector]?.isDarkImperium;
+    const origin=region?`<div class="origin ${dark?'noise':''}">${region.name} · ${dark?'星炬黯淡 · ??? 亚空间干扰 · 下季回执':region.detail}</div>`:'';
     return `<article class="${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
       <button class="cover" data-id="${eventId}" aria-expanded="${open}">
         ${legendPlate(e)}
@@ -121,10 +135,11 @@ function files() {
             if (!visible(state.lord,c)) return '';
             return `<button class="option ${c.minCorruption?'forbidden':''}" data-index="${j}" ${allowed(state,c)?'':'disabled'}>
               <span><b>${'ABCD'[j]}</b>${c.minCorruption?'禁忌低语 · ':''}${c.label}</span>
-              ${dark?'<span class="noise">??? · 亚空间杂讯屏蔽</span>':requirements(c)+interventionHint(c)+impacts(c,region)}</button>`;
+              ${requirements(c)}${interventionHint(c)}${preview(state.lord,c,region)}</button>`;
           }).join('')}
-      </div>`:''}</article>`;
+      </div>`:''}<div class="result"></div></article>`;
   }).join('');
+  showResults('#files .result',state.files);
   document.querySelectorAll('canvas').forEach((canvas,i)=>{
     const id = state.files[i].eventId;
     if (artwork.has(id)) canvas.replaceWith(artwork.get(id));
@@ -147,15 +162,17 @@ function cabinet() {
 let latestLog;
 function history() {
   const log = state.empire.log;
-  if (latestLog===log && $('#logs').childElementCount===log.length+1) return;
-  latestLog=log;
+  const key=[log.length,state.orders.length,state.empire.turn].join('/');
+  if (latestLog?.log===log && latestLog.key===key) return;
+  latestLog={log,key};
   const logs=$('#logs');
   logs.replaceChildren();
   const rows=[...log,{turn:0,orders:['高领主就任，帝国摄政权限已授予。','星语链路已建立。神皇庇佑。']}];
+  if(state.orders.length) rows.unshift({turn:state.empire.turn,orders:[...state.orders].reverse(),pending:true});
   for (const row of rows) {
     const block=document.createElement('div');
     const time=document.createElement('time');
-    time.textContent=date(row.turn);
+    time.textContent=date(row.turn)+(row.pending?' · 本季批示':'');
     block.append(time);
     for (const message of row.orders) {
       const line=document.createElement('p');
@@ -166,6 +183,7 @@ function history() {
         const verdict=document.createElement('strong');
         verdict.textContent=message.decision;
         line.append(sender,' · '+message.title,verdict);
+        if(message.result) line.append(' '+message.result);
       } else {
         line.textContent=message;
         if(String(message).startsWith('暗面回执')) line.className='receipt';
@@ -190,19 +208,28 @@ function render() {
   $('#sync').classList.toggle('offline',!saved);
   stats();
   identity(state);
+  regalia(state);
   renderMind(state.lord);
   const ended=!!state.ending;
   $('#galaxy').hidden=$('#hall').hidden=$('aside').hidden=ended;
   $('#ending').hidden=!ended;
   if(ended) {
-    if(state.ending==='ruin') {
+    if(terminal(state)) {
+      const night=state.ending==='night';
       $('#ending').innerHTML=`<div class="obituary">
-        <div class="funeral">${crest}<h2>太阳星域沦陷 · 帝国覆灭</h2></div>
-        <div class="memorial"><p>星炬熄灭了。最后一份求援电报来自黄金王座脚下。书吏依律呈送，却已找不到一枚仍具效力的印玺。</p>
+        <div class="funeral">${crest}<h2>${night?'泰拉永夜 · 星炬熄灭':'太阳星域沦陷 · 帝国覆灭'}</h2></div>
+        <div class="memorial"><p>${night?'黄金王座最后一组线圈冷却。银河彼端，所有领航员同时失去了故乡。':'星炬熄灭了。'}最后一份求援电报来自黄金王座脚下。书吏依律呈送，却已找不到一枚仍具效力的印玺。</p>
         <p>泰拉议会不复存在。此时间线已终结，无法继任。</p>
         <button class="primary" data-restart>销毁时间线 · 开启新纪元</button></div></div>`;
     } else succession(state);
-    window.scrollTo(0,0);
+    const result=[...state.files,...state.routines].find(f=>f.result && f.eventId===state.lastDecision);
+    if(result) {
+      const line=document.createElement('div');
+      line.className='result';
+      line.textContent='末次批示 · '+result.result;
+      $('#ending').prepend(line);
+    }
+    if(!$('#reliquary').open) window.scrollTo(0,0);
     return;
   }
   drawMap(state);
@@ -217,7 +244,8 @@ function nextFile() {
   render();
 }
 function reset() {
-  state=newGame();
+  state=newGame(Math.random,state.unlockedRelicIds);
+  $('#verdict').hidden=true;
   resetMap();
   lastAudio=undefined;
   $('#routine').open=$('#directory').open=false;
@@ -245,17 +273,20 @@ function info(title,body) {
 }
 $('#soul').onclick=()=>info('领主心理防线 · 四神注视',gazeReport(state.lord));
 $('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与腐化条查看四神注视。每季审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
-  <p>点击星图节点，每季可花 8 后勤或军力增援一域，防线最多恢复 22。防线降至 15 会停税并拖累军力，恢复至 30 解围。太阳星域归零即帝国覆灭。</p>
-  <p>暗面电报以 ??? 隐藏数值。批示立即生效，下一季在编年史查收实际变动。</p>
+  <p>点击星图节点，每季可花 8 后勤或军力增援一域，防线最多恢复 ${22+powers(state.lord).aidBonus}。防线降至 15 会停税并拖累军力，恢复至 30 解围。太阳星域归零即帝国覆灭。</p>
+  <p>公文先批后验。供奉预言圣物可见方向。暗面电报批后显示实际变化，次季收到正式回执。</p>
+  <p>王座稳定性不高于 25，星炬告急。归零后无法继任。可颁布黑衣舰队灵能者大征召或火星紧急维护令恢复王座。</p>
+  <p>第 17 季与第 37 季进入新时代。星图可派遣两支远征队。派系好感达到 85 时献礼，圣物图鉴跨时间线保留。</p>
   <p>日常烂账可暂缓。每份未批积压 +9，盖印时超过 80，四项支柱各减 3。焚毁案卷会招致追报。</p>
   <p>常驻议会好感达到 65 可在相关公文请求协助。展开特权机构名录查看各机构的响应条件。</p>
   <p>任一支柱归零，高领主即刻陨落。继任者从下一季执政，接手未结追报与政令冷却。殉职当季计入任期。</p>
   <p>本机自动存档。只有销毁时间线才会清除历代记录。</p>`);
 $('#lineage').onclick=()=>info('泰拉先贤殉职录',lineage(state.empire.deadLordsHistory));
 $('#destroy').onclick=()=>confirmOrder('彻底销毁当前帝国时间线',
-  '<p>此令将永久抹去历代高领主、殉职录、帝国编年史与全部追报。新纪元将从 001.M42 第 1 季度开始。此操作无法撤销。</p>',
+  '<p>此令将永久抹去历代高领主、殉职录、帝国编年史与全部追报。新纪元将从 001.M42 第 1 季度开始。圣物图鉴永久保留。此操作无法撤销。</p>',
   '确认销毁',reset);
 $('#ending').onclick=event=>{
+  if(event.target.closest('[data-heir]')) return $('#vault').click();
   if(event.target.closest('[data-restart]')) return $('#destroy').click();
   const btn=event.target.closest('[data-successor]');
   if (!btn || !succeed(state,Number(btn.dataset.successor))) return;
@@ -272,6 +303,7 @@ $('#files').onclick=event=>{
     if(!active) return;
     play('relay');
   } else if(decide(state,active,Number(btn.dataset.index))) {
+    reveal(state.files.find(f=>f.eventId===active));
     play('seal');
     nextFile();
   }
@@ -283,16 +315,21 @@ $('#edicts').onclick=event=>{
   const btn=event.target.closest('button');
   if(!btn || btn.disabled) return;
   const e=GLOBAL_EDICTS.find(item=>item.id===btn.dataset.edict);
-  confirmOrder(e.title,`<p>${e.text}</p>${impacts(e)}<p>冷却 ${e.cooldown} 季 · 消耗本季度政令额度</p>`,'颁布政令',()=>{
+  confirmOrder(e.title,`<p>${e.text}</p>${edictCosts(e)}<p>冷却 ${e.cooldown} 季 · 消耗本季度政令额度</p>`,'颁布政令',()=>{
     if(enact(state,e.id)) { play('seal'); render(); }
   });
 };
 $('#redTape').onclick=event=>{
   const btn=event.target.closest('button[data-slip]');
-  if (btn && expedite(state,btn.dataset.slip,Number(btn.dataset.choice))) { play('seal'); render(); }
+  if (btn && expedite(state,btn.dataset.slip,Number(btn.dataset.choice))) {
+    reveal(state.routines.find(f=>f.eventId===btn.dataset.slip));
+    play('seal');
+    render();
+  }
 };
 $('#advance').onclick=()=>{
   if(advance(state)) {
+    $('#verdict').hidden=true;
     play('seal');
     nextFile();
     window.scrollTo(0,0);

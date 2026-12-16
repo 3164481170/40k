@@ -91,7 +91,7 @@ export function play(cue) {
 export function audioSnapshot(s) {
   const {lord,empire}=s;
   return {
-    corruption:lord.corruption, gaze:{...lord.warpGaze},
+    throne:empire.throneStability, corruption:lord.corruption, gaze:{...lord.warpGaze},
     dark:Object.keys(empire.segmentums).filter(id=>empire.segmentums[id].isDarkImperium),
     numbers:{...lord.stats,loyalty:lord.loyalty,...empire.council,...empire.organs,
       ...Object.fromEntries(Object.entries(empire.segmentums).map(([id,z])=>[id,z.stability]))}
@@ -102,6 +102,6 @@ export function feedback(before,now) {
   if(!before) return;
   if(now.corruption>before.corruption ||
     Object.entries(now.gaze).some(([k,n])=>n>=40 && before.gaze[k]<40)) play('warp');
-  if(now.dark.some(id=>!before.dark.includes(id)) ||
+  if((now.throne<=25 && before.throne>25) || now.dark.some(id=>!before.dark.includes(id)) ||
     Object.entries(now.numbers).some(([k,n])=>n<15 && before.numbers[k]>=15)) play('alarm');
 }

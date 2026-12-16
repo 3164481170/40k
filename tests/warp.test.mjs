@@ -170,7 +170,7 @@ test('版本 3 迁移保留旧批示与帝国状态，心理防线补默认值',
   for(const k of Object.keys(mind())) delete old.lord[k];
   store.set(SAVE_KEY,JSON.stringify(old));
   const s=load();
-  assert.equal(s.version,5);
+  assert.equal(s.version,6);
   assert.deepEqual(s.lord,{...old.lord,...mind()});
   for(const [k,v] of Object.entries(old.empire)) assert.deepEqual(s.empire[k],v);
   assert.deepEqual(s.files,old.files);

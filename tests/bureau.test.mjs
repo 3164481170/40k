@@ -1,3 +1,4 @@
+import { RETURNS } from '../js/expeditions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -58,9 +59,9 @@ test('两份速批独立、不可重复，焚毁后第三季收到灰烬，代�
   assert.ok(!expedite(s,ids[0],0));
   assert.equal(s.empire.backlog,5);
   assert.equal(s.empire.world_bureaucracy_rot,1);
-  assert.equal(projected(s),14);
+  assert.equal(projected(s),17);
   stamp(s);
-  assert.equal(s.empire.backlog,14);
+  assert.equal(s.empire.backlog,17);
   assert.ok(s.routines.every(f=>f.choice===null && !ids.includes(f.eventId)));
   stamp(s);
   stamp(s);
@@ -72,15 +73,15 @@ test('两份速批独立、不可重复，焚毁后第三季收到灰烬，代�
 });
 
 test('积压超过 80 才流失，致死只结算一次，继任保留积压',()=>{
-  for(const start of [62,63]) {
+  for(const start of [59,60]) {
     const s=fresh();
     s.empire.backlog=start;
     stamp(s);
-    assert.equal(s.empire.backlog,start+18);
-    for(const k of KEYS) assert.equal(s.lord.stats[k],50+(k===originOf(s.lord.origin).bonus?1:0)-(start===63?3:0));
+    assert.equal(s.empire.backlog,start+21);
+    for(const k of KEYS) assert.equal(s.lord.stats[k],50+(k===originOf(s.lord.origin).bonus?1:0)-(start===60?3:0));
   }
   const s=fresh();
-  s.empire.backlog=63;
+  s.empire.backlog=60;
   s.lord.stats.faith=3;
   stamp(s);
   assert.equal(s.ending,'faith');
@@ -154,7 +155,7 @@ test('V2 存档补入机构与速批，不改动原公文和延迟追报',t=>{
     else delete globalThis.localStorage;
   });
   const s=load();
-  assert.equal(s.version,5);
+  assert.equal(s.version,6);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.empire.delayedQueue,old.empire.delayedQueue);
   assert.equal(s.empire.backlog,20);
@@ -166,6 +167,10 @@ test('逐项签批全部重大公文，核对追报与派系结算',()=>{
     e.choices.forEach((action,index)=>{
       const s=fresh();
       present(s,id);
+      if(RETURNS.includes(id)) {
+        s.files[0].region='ultramar';
+        s.empire.expeditions.push({eventId:id,region:'ultramar',due:0,roll:0});
+      }
       s.lord.corruption=action.minCorruption??40;
       if(action.requiresWorldFlag) s.empire.worldFlags.push(action.requiresWorldFlag);
       if(action.needsMalleus) s.empire.worldFlags.push('world_bureau_malleus');
@@ -197,9 +202,12 @@ test('固定种子连续一千季，跨任期无空缺或重复席位',()=>{
     assert.equal(new Set(s.routines.map(f=>f.eventId)).size,2);
     if(s.empire.segmentums.solar.stability<48) {
       const supply=s.lord.stats.military>s.lord.stats.logistics?'military':'logistics';
-      assert.ok(reinforce(s,'solar',supply));
+      const available=s.lord.stats[supply]>8;
+      assert.equal(reinforce(s,'solar',supply),available);
     }
-    if(r()<.7) enact(s,pick(GLOBAL_EDICTS).id,r);
+    if(s.empire.throneStability<=55) {
+      if(!enact(s,'black_ships',r)) enact(s,'throne_repair',r);
+    } else if(r()<.7) enact(s,pick(GLOBAL_EDICTS).id,r);
     for(const f of s.routines) if(!s.ending && r()<.6) assert.ok(expedite(s,f.eventId,Math.floor(r()*3),r));
     for(const f of s.files) if(!s.ending){
       const choices=EVENTS.get(f.eventId).choices;

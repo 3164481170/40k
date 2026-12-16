@@ -33,12 +33,18 @@
   </div>
 </header>
 <div id="whispers" hidden aria-hidden="true"></div>
+<div class="wrap" id="imperium">
+  <div id="age"></div>
+  <div id="throne" role="status"></div>
+  <button id="vault" aria-haspopup="dialog"></button>
+</div>
 <details id="galaxy" class="wrap">
   <summary><h2 id="galaxy-title">银河星域全息态势图</h2><span id="sector-status"></span></summary>
   <div class="map-body">
     <div id="chart" role="group" aria-label="选择战略星域"></div>
     <div id="sector-panel" aria-live="polite"></div>
   </div>
+  <div id="charter"></div>
   <div id="tithe"></div>
 </details>
 <main class="wrap">
@@ -73,6 +79,8 @@
   </aside>
   <section id="ending" hidden></section>
 </main>
-<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.5</footer>
+<footer class="wrap">唯有职责，至死方休 <b>✦</b> 终端版本 V1.6</footer>
 <dialog aria-labelledby="dialogTitle"></dialog>
+<dialog id="reliquary" aria-labelledby="vaultTitle"></dialog>
+<div id="verdict" hidden role="status"></div>
 </body></html>

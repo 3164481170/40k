@@ -22,5 +22,11 @@ export const GLOBAL_EDICTS = [
     text:'被污染的记忆连同七百份政治盟约一并剥离。审判官拒绝说明你曾经许诺过什么。'},
   {id:'warp_penance', icon:'faith', title:'国教苦修鞭笞日', cooldown:2,
     effects:{stability:-12}, favor:{ecclesiarchy:-12}, loyaltyDelta:6, corruptionDelta:-18, gazeDelta:{slaanesh:4},
-    text:'圣堂停工一昼夜，与你同受苦修。忏悔时若觉欢愉，切勿在告解簿上如实填写。'}
+    text:'圣堂停工一昼夜，与你同受苦修。忏悔时若觉欢愉，切勿在告解簿上如实填写。'},
+  {id:'black_ships',icon:'ship',title:'黑衣舰队灵能者大征召',cooldown:4,
+    effects:{stability:-8},throneDelta:18,backlog:12,levy:true,
+    text:'令两座随机星域撤下防线的灵能者，登舰前往泰拉。每域防线 −10。太阳星域亦在征召之列。'},
+  {id:'throne_repair',icon:'gear',title:'火星黄金王座紧急维护',cooldown:3,
+    effects:{logistics:-16},favor:{mechanicus:-14},throneDelta:12,
+    text:'拆取火星地下圣所的最后一组冗余机阵。铸造将军要求在每个被拆去的空位上刻下你的名字。'}
 ];

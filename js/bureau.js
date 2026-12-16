@@ -1,3 +1,5 @@
+import { era } from './era.js';
+import { powers } from './vault.js';
 import { COUNCIL, ORGANS, influence, sectFlag } from './data/factions.js';
 import { ROUTINE_EVENTS } from './data/events.js';
 
@@ -65,6 +67,6 @@ export function mandatory(empire) {
 }
 
 export function projected(s) {
-  return clamp(s.empire.backlog+9*s.routines.filter(f=>f.choice===null).length);
+  return clamp(s.empire.backlog+era(s.empire.turn).backlog+powers(s.lord).backlog+9*s.routines.filter(f=>f.choice===null).length);
 }
 export const LEAK = 3;

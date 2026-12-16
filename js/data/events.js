@@ -1,3 +1,4 @@
+import { RELICS } from './relics.js';
 import { packs } from './pack-registry.js';
 import { DROP, PURGE } from './factions.js';
 
@@ -194,6 +195,10 @@ const ids = new Set();
 for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVENTS]) {
   if (ids.has(e.eventId)) throw Error('重复公文编号 '+e.eventId);
   ids.add(e.eventId);
+  for(const {grantRelicId} of [e,...e.choices]) {
+    if(grantRelicId!==undefined && !RELICS.has(grantRelicId))
+      throw Error('未知圣物 '+grantRelicId+' · '+e.eventId);
+  }
 }
 
 // 在合并处补齐老卷宗的来源。新包可在事件上直接声明 segmentum。

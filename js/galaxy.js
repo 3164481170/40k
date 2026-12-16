@@ -1,3 +1,4 @@
+import { powers } from './vault.js';
 export const SECTORS = {
   solar:     {name:'太阳星域',detail:'神圣泰拉核心',yield:1,point:[48,50]},
   ultramar:  {name:'极限星域',detail:'东部边疆壁垒',yield:1.2,point:[79,76]},
@@ -58,7 +59,7 @@ export function reinforce(s,id,resource) {
   if(zone.stability>=100 || lord.stats[resource]<=AID_COST) return false;
   const before=zone.stability;
   lord.stats[resource]-=AID_COST;
-  changeDefense(zone,AID_POWER);
+  changeDefense(zone,AID_POWER+powers(lord).aidBonus);
   empire.reinforced=id;
   s.orders.push('驰援'+SECTORS[id].name+' · '+(resource==='logistics'?'后勤':'军力')+' −'+AID_COST+'，防线 +'+(zone.stability-before));
   return true;
@@ -66,6 +67,7 @@ export function reinforce(s,id,resource) {
 
 export function rotateGalaxy(empire,random) {
   empire.reinforced=null;
+  const alarm=empire.throneStability<=25;
   const orders=[];
   empire.pendingReports=empire.pendingReports.filter(report=>{
     if(report.due>empire.turn) return true;
@@ -78,32 +80,11 @@ export function rotateGalaxy(empire,random) {
     if(z.darkLeft>0) {
       z.darkLeft--;
       if(!z.darkLeft) orders.push(region.name+' · 星炬重现，链路恢复');
-    } else if((empire.turn>=12 || empire.worldFlags.includes(STORM_FLAG)) && random()<region.risk) {
+    } else if((alarm || empire.turn>=12 || empire.worldFlags.includes(STORM_FLAG)) && random()<region.risk*(alarm?2.5:1)) {
       z.darkLeft=2+Math.floor(random()*3);
       orders.push(region.name+' · 星炬黯淡，通讯干扰 '+z.darkLeft+' 季');
     }
     z.isDarkImperium=z.darkLeft>0;
   }
   if(orders.length) empire.log.unshift({turn:empire.turn,orders});
-}
-
-// 快照只用于断联回执。按截断后的实际差额记账，下一季不再执行批示。
-export function readings({lord,empire},id) {
-  return {...lord.stats,loyalty:lord.loyalty,corruption:lord.corruption,...lord.warpGaze,
-    ...empire.council,...empire.organs,backlog:empire.backlog,defense:empire.segmentums[id].stability};
-}
-
-const labels={logistics:'后勤',military:'军力',stability:'稳固',faith:'信仰',loyalty:'忠诚',corruption:'腐化',
-  khorne:'恐虐',nurgle:'纳垢',tzeentch:'奸奇',slaanesh:'色孽',administratum:'内政',munitorum:'军务',
-  mechanicus:'火星',ecclesiarchy:'国教',inquisition:'审判',custodes:'禁军',astartes:'战团',
-  grey_knights:'灰骑士',assassinorum:'刺客庭',backlog:'积压',defense:'防线'};
-
-export function queueReport(s,id,order,before) {
-  const changes=[];
-  for(const [k,n] of Object.entries(readings(s,id))) {
-    const diff=n-before[k];
-    if(diff) changes.push(labels[k]+(diff>0?' +':' ')+diff);
-  }
-  s.empire.pendingReports.push({due:s.empire.turn+1,order,
-    summary:SECTORS[id].name+' · '+(changes.join('，')||'无数值变化')});
 }

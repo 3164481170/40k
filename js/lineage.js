@@ -54,7 +54,7 @@ function candidate({name,origin},index) {
   </article>`;
 }
 
-export function succession({empire,candidates,ending}) {
+export function succession({empire,candidates,ending,heirRelics}) {
   const legacy = ending==='treason'?'叛国清算 · 继任者的禁军、审判庭关系在出身修正外各 −10':
     empire.deadLordsHistory.at(-1).god?'王座丑闻 · 继任者前 3 季盖印时稳固各 −3':'';
   document.querySelector('#ending').innerHTML=`
@@ -63,6 +63,7 @@ export function succession({empire,candidates,ending}) {
       ${memorial(empire.deadLordsHistory.at(-1))}
     </div>
     ${legacy?`<div class="legacy">${legacy}</div>`:""}
+    <button class="heir" data-heir>${icon('vault')}挑选传世圣物 · 已选 ${heirRelics.length}/3</button>
     <div class="heading"><h2>${icon('crown')}遴选继任者</h2>
       <span>重构基线 ${BASELINE} · 就任于 ${date(empire.turn+1)}</span>
     </div>
