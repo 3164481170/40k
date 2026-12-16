@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.2 · Milestone 3
+# 神圣泰拉 · 高领主沉思者终端 V1.3 · Milestone 4
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 19 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 26 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -16,17 +16,17 @@
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
 | empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash | 跨领主延续，只有硬重置清除 |
-| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
-| 根级流程 | version、files、routines、orders、edict、ending、candidates | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null 或崩溃维度 |
+| lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
+| 根级流程 | version、files、routines、orders、edict、ending、candidates | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、treason 或 fallen_ 加神名键 |
 
 - turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
-- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:3`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。渲染后覆盖原槽位。
+- 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:4`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。渲染后覆盖原槽位。
 - 新版本不再截断 80 季以前的日志。浏览器禁止存储或容量用尽时会提示无法存档，当前页面仍可继续游玩。未实现跨设备同步。修改选项顺序、事件 ID 或出身 ID 时需显式迁移旧档。
-- `js/data/edicts.js` 现有七项政令，新增 shadow_order。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
+- `js/data/edicts.js` 现有十项政令，包括 shadow_order 与三项净化政令。每季最多一条，冷却计入颁布当季，按全局季度计算。继任不取消冷却。
 
 ## 陨落与继任
 
-1. 决策先应用数值、两类标记和追报，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
+1. 决策先应用数值、两类标记和追报，先检查堕落、叛国，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
 2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
 3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。只有顶部独立销毁按钮经确认才调用 newGame 覆盖时间线。
 4. 每季先置入禁军、刺客庭强制公文，再按 due 升序处理到期追报，同名或超额者留队。常规公文按条件从未抽记录中选取，用尽后保留最近 12 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
@@ -59,6 +59,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
       "effects": {"military": 13, "faith": -8},
       "worldFlags": ["trial"],
       "personalFlags": ["mars_favor"],
+      "loyaltyDelta": -7, "corruptionDelta": 8, "gazeDelta": {"tzeentch": 5},
       "triggerAfter": {"eventId": "tomb", "delayTurns": 2}
     },
     {"label": "移交审判庭圣物库", "effects": {"faith": 9, "logistics": -10}, "favor": {"inquisition":8, "mechanicus":-7}}
@@ -66,7 +67,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 }
 ```
 
-- eventId 在两库间唯一。choices 有 2–3 项。effects 使用四维键和带符号整数，省略项不变。
+- eventId 在两库间唯一。choices 通常有 2–3 项，亚空间追报含 4 项。effects 使用四维键和带符号整数，省略项不变。
 - 常规事件可带 `"requiredWorldFlags":["grain_taken"]` 与 `"conditions":{"logistics":{"min":0,"max":30}}`。所有条件同时满足才可抽取，范围含两端。audit 和 debt 分别演示这两种门槛。
 - 选项的 worldFlags 和 personalFlags 均为去重字符串数组。世界变局进入前者，派系私交、个人病症等进入后者。requiredWorldFlags、requiredPersonalFlags 各自只查询对应作用域，所有标记与数值条件同时成立才能抽取。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存为 eventId 和绝对季度 due。连锁事件只能由队列送达，可再次触发下一环。
 
@@ -85,7 +86,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-本轮共 49 份常规公文、13 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+本轮共 73 份常规公文、17 份延迟追报、2 份强制公文和 10 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
 1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
@@ -117,7 +118,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 ## 积压与焚毁
 
 - 每季另抽两份不重复的 routines，排除上一季的两份。每项存 eventId 和 choice，调用 `expedite(s,id,index)` 即时批复，不消耗政令。忽略速批不阻止盖印。速批写入 orders，随季度或死亡归档。
-- backlog 初值 20，限制在 0–100。批准拨款 −7、驳回 −4、焚毁 −15。每份未批在盖印或中途殉职时 +9。盖印结算后若大于 80，先扣四项支柱各 3，归零立即殉职，不重复加积压。幸存者再获出身被动。继任保留积压。
+- backlog 初值 20，限制在 0–100。批准拨款 −7、驳回 −4、焚毁 −15。每份未批在盖印或中途殉职时 +9。盖印结算后若大于 80，纳垢注视 +5，先扣四项支柱各 3，归零立即殉职，不重复加积压。幸存者再获出身被动。继任保留积压。
 - 隐藏整数 `empire.world_bureaucracy_rot` 不是布尔标记。每焚毁一份累加 1，在第 1、4、7……次焚毁时将 ash 安排至三季后。腐败计数和队列随帝国延续。
 
 ## Milestone 3 标识清单
@@ -144,6 +145,70 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 | orthodox 机械教正统派 | world_bureau_orthodox | abacus |
 | cawl 机械教激进考尔派 | world_bureau_cawl | clone |
 | skull 首项 | personal_bureau_skull | 记录私人颅骨任命，继任清除 |
+
+## Milestone 4 · 泰拉忠诚与亚空间
+
+`js/warp.js` 负责初始化、数值截断、选项门槛和特殊死亡判定。`js/engine.js` 在公文、速批、政令与季度损失结算时复用 apply。随继任调用 appoint 和 mind 创建新的心理状态，上一任的追报按原规则留在帝国队列。
+
+| 个人字段 | 初值 | 规则 |
+| --- | --- | --- |
+| lord.loyalty | 75 | 0–100 整数，≤10 时叛国处决 |
+| lord.corruption | 0 | 0–100 整数，≥60 出现暗紫扫描线，≥90 彻底堕落 |
+| lord.warpGaze | 四项均为 0 | khorne 恐虐、tzeentch 奸奇、nurgle 纳垢、slaanesh 色孽各自 0–100。每项 ≥40 时边缘出现对应低语，多项轮播 |
+| lord.scandalQuarters | 0 | 整数 0–3，仅紧接堕落者上任的领主从 3 开始，每次盖印减少 1 |
+
+`js/warp-ui.js` 渲染个人铭牌、注视详情、门槛与代价。点击铭牌进度条查看四神数值。窄屏低语占独立一行，不拦截点击。系统偏好减少动态效果时关闭扫描动画，仅展示首条低语。
+
+### 选项与政令字段
+
+```json
+{
+  "label": "把欢呼声铸成军团",
+  "effects": {"military": 15, "stability": 10},
+  "minCorruption": 25,
+  "loyaltyDelta": -6,
+  "corruptionDelta": 22,
+  "gazeDelta": {"khorne": 26},
+  "personalFlags": ["personal_warp_khorne"]
+}
+```
+
+- loyaltyDelta、corruptionDelta 是有符号整数。gazeDelta 可包含一个或多个神名键。省略的增量视为零。先应用所有变化，再选最高注视归属。
+- minCorruption 仅配置在禁忌选项上。低于阈值不生成按钮，decide 也拒绝结算。保留原始 choice 下标。当前 12 项低语无普通资源或派系成本，每项忠诚 −6、腐化 +22、对应注视 +26。每神下表前两项公文门槛 25，第三项 35。
+- 追报中的 crisisGod 要求腐化 ≥40 或对应神明注视 ≥40。灰骑士另需 grey_knights ≥40，执行见证者清洗后稳固 −12、信仰 +15、默契 −10、审判 +5、腐化 −18、忠诚 +5。恶魔庭另需 needsMalleus 对应的既有 world_bureau_malleus 标记，执行后稳固 −10、信仰 +9、审判 −10、腐化 −15、忠诚 +7。两条常规处置不设门槛。
+- 禁军质询中拒绝配合会扣 20 忠诚。shadow_order 每次扣 12 忠诚并增加 5 腐化。灭绝令和镇压、权谋和激进试机、隐瞒疫病和积压、奢侈税和狂热苦修分别增进四神注视。净化不会自动清除注视。
+
+### 特殊死亡与继任
+
+同一决策多项越线时依次判定彻底堕落、叛国、原四维崩溃。注视并列按 khorne、tzeentch、nurgle、slaanesh 顺序取首项。存档校验与即时结算采用同一心理判定。文案位于 js/data/endings.js。
+
+- treason 对应泰拉叛国者处决。继任时把 custodes 与 inquisition 各 −10 和原出身 ties 合并，再限制到 0–100。刷新不会重复收取。
+- fallen_khorne、fallen_tzeentch、fallen_nurgle、fallen_slaanesh 分别对应四种宿主或降临结局。殉职录和该次死亡日志使用「已抹除的不可言说叛徒」。world_warp_scandal 永久记录丑闻。只有紧接堕落者的下一任承担前三季每次盖印稳固 −3，和积压损失合并结算后再发出身被动。提前殉职时剩余惩罚不顺延，若再次堕落则开启新的三季。
+
+### pack_warp 标识与追报
+
+已通过注册脚本加入 js/data/pack-registry.js。下表列全 24 个常规 ID、4 个追报 ID。每行首份公文的第二项选择产生对应追报，并写入表内世界标记。
+
+| 神明 | 常规 eventId | 延迟及追报 eventId | 世界标记 | 接受低语的个人标记 |
+| --- | --- | --- | --- | --- |
+| 恐虐 | warp_evt_arena、warp_evt_frenzy、warp_evt_brass、warp_evt_edict、warp_evt_count、warp_evt_silence | 2 季 warp_evt_drums | world_warp_drums | personal_warp_khorne |
+| 奸奇 | warp_evt_prophets、warp_evt_box、warp_evt_quill、warp_evt_map、warp_evt_library、warp_evt_mirror | 3 季 warp_evt_verdict | world_warp_verdict | personal_warp_tzeentch |
+| 纳垢 | warp_evt_fever、warp_evt_cargo、warp_evt_hospice、warp_evt_flies、warp_evt_garden、warp_evt_ink | 2 季 warp_evt_orchard | world_warp_orchard | personal_warp_nurgle |
+| 色孽 | warp_evt_salon、warp_evt_penitents、warp_evt_velvet、warp_evt_music、warp_evt_perfume、warp_evt_portrait | 3 季 warp_evt_encore | world_warp_encore | personal_warp_slaanesh |
+
+另有堕落世界标记 world_warp_scandal。沿用旧版派别标记 world_bureau_malleus 与 world_bureau_orthodox、world_bureau_cawl、world_bureau_hereticus，不另建同义标记。
+
+### 净化政令
+
+| id | 名称 | 冷却 | 效果和代价 |
+| --- | --- | --- | --- |
+| warp_binding | 泰坦圣殿灵魂绑定仪式 | 4 季 | 腐化 −35、稳固 −15、灰骑士 −18 |
+| warp_memory | 审判庭记忆清洗 | 3 季 | 腐化 −25、稳固 −10、审判 −15、内政 −10 |
+| warp_penance | 国教苦修鞭笞日 | 2 季 | 腐化 −18、忠诚 +6、稳固 −12、国教 −12、色孽注视 +4 |
+
+### 回归验证
+
+运行 `node tests/warp.test.mjs` 检查 7 组亚空间专项用例。浏览器验证腐化 24/25 时的低语可见性、40 注视、60 扫描线、净化代价、堕落和叛国页面刷新、殉职录除名及换届重置。首任与继任、活档与死亡档都应保留原季度和未结追报。
 
 ## 下一轮建议
 

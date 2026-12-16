@@ -10,7 +10,7 @@ test('公文、政令与连锁引用完整',()=>{
   assert.ok(BASE_EVENTS.length>=20 && CHAIN_EVENTS.length>=8);
   const targets=new Set(['bureau_evt_ash']);
   for(const e of EVENTS.values()) {
-    assert.ok([2,3].includes(e.choices.length));
+    assert.ok([2,3].includes(e.choices.length) || (e.choices.length===4 && e.choices[3].needsMalleus));
     for(const c of e.choices) {
       assert.ok(Object.keys(c.effects).every(k=>KEYS.includes(k)));
       if(c.triggerAfter) targets.add(c.triggerAfter.eventId);

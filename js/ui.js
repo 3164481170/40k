@@ -1,4 +1,5 @@
-import { permitted } from './bureau.js';
+import { allowed, visible } from './warp.js';
+import { renderMind, gazeReport, mindCosts, interventionHint } from './warp-ui.js';
 import { favors, requirements, agencyTags, officePanels } from './office-ui.js';
 import { expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
@@ -44,10 +45,11 @@ function stats() {
   }).join('');
   previous = {...state.lord.stats};
 }
-function impacts(effects,exact=false,favor) {
+function impacts(action) {
+  const {effects,favor}=action;
   return '<span class="effects">'+Object.entries(effects).map(([k,v])=>
-    `<span class="${v>0?'up':'loss'}">${names[k][1]}${exact?(v>0?'+':'')+v:v>0?'↑':'↓'}</span>`
-  ).join('')+favors(favor)+'</span>';
+    `<span class="${v>0?'up':'loss'}">${names[k][1]}${(v>0?'+':'')+v}</span>`
+  ).join('')+favors(favor)+mindCosts(action)+'</span>';
 }
 const artwork = new Map();
 function files() {
@@ -65,7 +67,12 @@ function files() {
       </button>
       ${open?`<div class="paper">${agencyTags(e,state.empire)}<p>${e.text}</p>
         ${done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
-          e.choices.map((c,j)=>`<button class="option" data-index="${j}" ${permitted(state.empire,c)?'':'disabled'}><span><b>${'ABC'[j]}</b>${c.label}</span>${requirements(c)}${impacts(c.effects,true,c.favor)}</button>`).join('')}
+          e.choices.map((c,j)=>{
+            if (!visible(state.lord,c)) return '';
+            return `<button class="option ${c.minCorruption?'forbidden':''}" data-index="${j}" ${allowed(state,c)?'':'disabled'}>
+              <span><b>${'ABCD'[j]}</b>${c.minCorruption?'禁忌低语 · ':''}${c.label}</span>
+              ${requirements(c)}${interventionHint(c)}${impacts(c)}</button>`;
+          }).join('')}
       </div>`:''}</article>`;
   }).join('');
   document.querySelectorAll('canvas').forEach((canvas,i)=>{
@@ -120,6 +127,7 @@ function render() {
   $('#sync').classList.toggle('offline',!saved);
   stats();
   identity(state);
+  renderMind(state.lord);
   const ended=!!state.ending;
   $('#hall').hidden=$('aside').hidden=ended;
   $('#ending').hidden=!ended;
@@ -163,7 +171,8 @@ function info(title,body) {
   dialog.showModal();
   dialog.scrollTop=0;
 }
-$('#settings').onclick=()=>info('终端规程',`<p>每季审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
+$('#soul').onclick=()=>info('领主心理防线 · 四神注视',gazeReport(state.lord));
+$('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与腐化条查看四神注视。每季审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
   <p>日常烂账可暂缓。每份未批积压 +9，盖印时超过 80，四项支柱各减 3。焚毁案卷会招致追报。</p>
   <p>常驻议会好感达到 65 可在相关公文请求协助。展开特权机构名录查看各机构的响应条件。</p>
   <p>任一支柱归零，高领主即刻陨落。继任者从下一季执政，接手未结追报与政令冷却。殉职当季计入任期。</p>
@@ -195,7 +204,7 @@ $('#edicts').onclick=event=>{
   const btn=event.target.closest('button');
   if(!btn || btn.disabled) return;
   const e=GLOBAL_EDICTS.find(item=>item.id===btn.dataset.edict);
-  confirmOrder(e.title,`<p>${e.text}</p>${impacts(e.effects,true,e.favor)}<p>冷却 ${e.cooldown} 季 · 消耗本季度政令额度</p>`,'颁布政令',()=>{
+  confirmOrder(e.title,`<p>${e.text}</p>${impacts(e)}<p>冷却 ${e.cooldown} 季 · 消耗本季度政令额度</p>`,'颁布政令',()=>{
     if(enact(state,e.id)) render();
   });
 };

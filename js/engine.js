@@ -3,7 +3,8 @@ import { GLOBAL_EDICTS } from './data/edicts.js';
 import { ENDINGS, assessment } from './data/endings.js';
 import { BASELINE, nominees, originOf } from './data/origins.js';
 
-import { offices, drawRoutine, routineMap, validOffices, updateOffices, mandatory, projected, permitted, LEAK } from './bureau.js';
+import { mind, validMind, updateMind, mindEnding, allowed, SCANDAL_FLAG, SCANDAL_COST, ERASED } from './warp.js';
+import { offices, drawRoutine, routineMap, validOffices, updateOffices, mandatory, projected, LEAK } from './bureau.js';
 
 export const EVENTS = new Map([...BASE_EVENTS, ...CHAIN_EVENTS, ...INTERVENTIONS].map(e => [e.eventId, e]));
 const chainIds = new Set(CHAIN_EVENTS.map(e=>e.eventId));
@@ -50,12 +51,12 @@ export function startingStats(origin) {
 }
 
 function appoint(person,stats) {
-  return {...person, stats, reignQuarters:1, personalFlags:[], seenBaseEventIds:[]};
+  return {...person, ...mind(), stats, reignQuarters:1, personalFlags:[], seenBaseEventIds:[]};
 }
 
 export function newGame(random=Math.random) {
   const s = {
-    version:3,
+    version:4,
     empire:{...offices(),turn:0, worldFlags:[], delayedQueue:[], log:[], cooldowns:{}, deadLordsHistory:[]},
     lord:appoint(nominees(1,random)[0],Object.fromEntries(KEYS.map(k=>[k,50]))),
     orders:[], edict:null, ending:null, candidates:[]
@@ -78,8 +79,12 @@ function fall(s,key,random,settled=false) {
     name:lord.name, office:originOf(lord.origin).title, reignQuarters:lord.reignQuarters,
     turn:empire.turn, key, ...ENDINGS[key]
   };
+  if (record.god) {
+    record.name=ERASED;
+    if (!empire.worldFlags.includes(SCANDAL_FLAG)) empire.worldFlags.push(SCANDAL_FLAG);
+  }
   empire.deadLordsHistory.push(record);
-  empire.log.unshift({turn:empire.turn, orders:[...s.orders, lord.name+' 殉职 · '+record.title]});
+  empire.log.unshift({turn:empire.turn, orders:[...s.orders, record.name+' 殉职 · '+record.title]});
   // 已送达但未签批的追报仍须由下任处置，保留原到期次序。
   const pending = s.files.filter(f=>f.choice===null && chainIds.has(f.eventId));
   empire.delayedQueue.unshift(...pending.map(f=>({eventId:f.eventId,due:f.due ?? empire.turn})));
@@ -94,11 +99,12 @@ function apply(s, action, random, settled=false) {
   empire.worldFlags = [...new Set([...empire.worldFlags,...(action.worldFlags || [])])];
   lord.personalFlags = [...new Set([...lord.personalFlags,...(action.personalFlags || [])])];
   updateOffices(empire,action);
+  updateMind(lord,action);
   if (action.triggerAfter) {
     const {eventId, delayTurns} = action.triggerAfter;
     empire.delayedQueue.push({eventId, due:empire.turn+delayTurns});
   }
-  const key = KEYS.find(k=>lord.stats[k]===0);
+  const key = mindEnding(lord) ?? KEYS.find(k=>lord.stats[k]===0);
   if (key) fall(s,key,random,settled);
 }
 
@@ -107,7 +113,7 @@ export function decide(s, id, index, random=Math.random) {
   const e = EVENTS.get(id);
   if (s.ending || !file || file.choice !== null || !Number.isInteger(index) || !e.choices[index]) return false;
   const action = e.choices[index];
-  if (!permitted(s.empire,action)) return false;
+  if (!allowed(s,action)) return false;
   file.choice = index;
   s.orders.push(e.title+' · '+action.label);
   apply(s, action, random);
@@ -147,11 +153,21 @@ export function advance(s, random=Math.random) {
   if (!ready(s)) return false;
   const {empire,lord} = s;
   empire.backlog=projected(s);
+  const effects = {};
+  const gazeDelta = {};
   if (empire.backlog>80) {
     s.orders.push('积案溃堤 · 四项支柱各减 '+LEAK);
-    apply(s,{effects:Object.fromEntries(KEYS.map(k=>[k,-LEAK]))},random,true);
-    if (s.ending) return true;
+    for (const k of KEYS) effects[k]=-LEAK;
+    gazeDelta.nurgle=5;
   }
+  if (lord.scandalQuarters>0) {
+    lord.scandalQuarters--;
+    effects.stability=(effects.stability??0)-SCANDAL_COST;
+    s.orders.push('前任堕落丑闻 · 稳固 −'+SCANDAL_COST);
+  }
+  // 同一季度的持续损失合并判定，避免重复殉职。
+  apply(s,{effects,gazeDelta},random,true);
+  if (s.ending) return true;
   const key = originOf(lord.origin).bonus;
   lord.stats[key] = Math.min(100,lord.stats[key]+1);
   empire.log.unshift({turn:empire.turn, orders:s.orders, review:empire.turn%4===3 ? assessment(lord.stats) : null});
@@ -163,8 +179,13 @@ export function advance(s, random=Math.random) {
 export function succeed(s,index,random=Math.random) {
   if (!s.ending || !Number.isInteger(index) || !s.candidates[index]) return false;
   const person = s.candidates[index];
-  updateOffices(s.empire,{favor:originOf(person.origin).ties});
+  const favor={...originOf(person.origin).ties};
+  if (s.ending==='treason') {
+    for (const k of ['custodes','inquisition']) favor[k]=(favor[k]??0)-10;
+  }
+  updateOffices(s.empire,{favor});
   s.lord = appoint(person,startingStats(person.origin));
+  if (ENDINGS[s.ending].god && s.empire.worldFlags.includes(SCANDAL_FLAG)) s.lord.scandalQuarters=3;
   s.candidates = [];
   s.ending = null;
   nextQuarter(s,random);
@@ -172,7 +193,7 @@ export function succeed(s,index,random=Math.random) {
   return true;
 }
 
-// 保留旧键，首次正常渲染时以 version:3 覆盖原单槽，硬重置后不会复活旧档。
+// 保留旧键，首次正常渲染时以 version:4 覆盖原单槽，硬重置后不会复活旧档。
 function migrateLegacy(old) {
   const {turn,flags,queue,log,cooldowns,stats,recent,files,orders,edict,ending} = old;
   const lord = appoint(nominees(1,Math.random)[0],stats);
@@ -193,6 +214,10 @@ function migrate(raw) {
     drawRoutine(s,Math.random);
     s.version=3;
   }
+  if (s.version===3) {
+    Object.assign(s.lord,mind());
+    s.version=4;
+  }
   return s;
 }
 
@@ -200,7 +225,7 @@ function valid(s) {
   const {empire,lord,files,candidates,ending} = s;
   const person = p=>typeof p.name==='string' && originOf(p.origin);
   const dead = empire.deadLordsHistory;
-  return s.version===3 && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
+  return s.version===4 && validMind(lord) && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
     person(lord) && Number.isInteger(lord.reignQuarters) && lord.reignQuarters>0 &&
     KEYS.every(k=>Number.isInteger(lord.stats[k]) && lord.stats[k]>=0 && lord.stats[k]<=100) &&
     Array.isArray(files) && files.length===3 && files.every(f=>EVENTS.has(f.eventId) &&
@@ -208,7 +233,7 @@ function valid(s) {
     empire.delayedQueue.every(q=>chainIds.has(q.eventId) && Number.isInteger(q.due)) && empire.cooldowns &&
     [s.orders,empire.worldFlags,lord.personalFlags,lord.seenBaseEventIds,dead,candidates].every(Array.isArray) &&
     empire.log.every(l=>Array.isArray(l.orders)) &&
-    ending===(KEYS.find(k=>!lord.stats[k])||null) &&
+    ending===(mindEnding(lord) ?? KEYS.find(k=>!lord.stats[k]) ?? null) &&
     (!ending || dead.at(-1)?.key===ending) &&
     candidates.length===(ending?3:0) && candidates.every(person) &&
     new Set(candidates.map(p=>p.origin)).size===candidates.length;

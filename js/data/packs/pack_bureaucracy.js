@@ -25,7 +25,7 @@ export const BASE_EVENTS = [
     ]),
   file('servitors','机械教工时所','机仆申请病假',
     '抄写机仆集体停笔，每具颅骨里都传出同一位老人的咳嗽声。老人名下尚有七百年未休年假。',[
-      sign('准考尔派复制病历',{logistics:8,faith:-6},{mechanicus:9,ecclesiarchy:-4},{sect:'cawl'}),
+      sign('准考尔派复制病历',{logistics:8,faith:-6},{mechanicus:9,ecclesiarchy:-4},{sect:'cawl',loyaltyDelta:-4,corruptionDelta:4,gazeDelta:{tzeentch:4}}),
       sign('请正统派祝圣墨水',{faith:9,logistics:-7},{mechanicus:6,administratum:-5},{sect:'orthodox'}),
       sign('启用火星备用机组',{logistics:8,stability:5},{mechanicus:-8},{requires:{mechanicus:65}})
     ]),
@@ -82,7 +82,7 @@ export const BASE_EVENTS = [
   file('lift','皇宫升降厅','皇宫地下一万层',
     '升降机多出一枚楼层按钮。每次按下，便有一名面色苍白的工匠上来请领竣工款。他们出示的收据全都比泰拉年轻。',[
       sign('拨款封住井道',{stability:8,logistics:-8},{custodes:10,mechanicus:-5}),
-      sign('邀考尔派下行勘测',{logistics:8,faith:-8},{mechanicus:10,custodes:-10},{sect:'cawl'})
+      sign('邀考尔派下行勘测',{logistics:8,faith:-8},{mechanicus:10,custodes:-10},{sect:'cawl',loyaltyDelta:-4,corruptionDelta:4,gazeDelta:{tzeentch:4}})
     ]),
   file('titheboat','战团联络厅','战团的找零',
     '一艘战团驳船送来足额什一税，另附一枚王座币。团长要求当面找零。军务部已经把这枚钱花掉了。',[
@@ -180,7 +180,8 @@ export const INTERVENTIONS = [
   file('vigil','帝国禁军','永恒之门的质询',
     '一名金甲禁军将你的名牌从会议桌上摘了下来。他只问了一个问题。为何皇宫戒备预算中，签字最多的部门是殡葬处？',[
       sign('交出私库，重建宫防',{logistics:-12,faith:5},{custodes:15,administratum:-7}),
-      sign('调回前线卫队受审',{military:-12,stability:5},{custodes:12,munitorum:-8})
+      sign('调回前线卫队受审',{military:-12,stability:5},{custodes:12,munitorum:-8}),
+      sign('拒绝质询，逐客封门',{logistics:7,faith:-6},{custodes:-9,inquisition:-8},{loyaltyDelta:-20,gazeDelta:{tzeentch:4}})
     ]),
   file('blacklist','刺客庭','名单上的最后一人',
     '刺客庭已经清除了你全部的政敌。为了维持来年的预算，他们把委托人也列入了名单。侍从端来两杯茶，分别标着速效与缓释。',[

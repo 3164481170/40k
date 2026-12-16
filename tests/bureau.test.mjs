@@ -6,7 +6,8 @@ import { ROUTINE_EVENTS, INTERVENTIONS, BASE_EVENTS, CHAIN_EVENTS } from '../js/
 import { FACTIONS, SECTS, sectFlag } from '../js/data/factions.js';
 import { ORIGINS, originOf } from '../js/data/origins.js';
 import { GLOBAL_EDICTS } from '../js/data/edicts.js';
-import { projected, permitted } from '../js/bureau.js';
+import { allowed } from '../js/warp.js';
+import { projected } from '../js/bureau.js';
 
 const first=()=>0;
 const fresh=()=>newGame(first);
@@ -153,7 +154,7 @@ test('V2 存档补入机构与速批，不改动原公文和延迟追报',t=>{
     else delete globalThis.localStorage;
   });
   const s=load();
-  assert.equal(s.version,3);
+  assert.equal(s.version,4);
   assert.deepEqual(s.files,old.files);
   assert.deepEqual(s.empire.delayedQueue,old.empire.delayedQueue);
   assert.equal(s.empire.backlog,20);
@@ -165,6 +166,8 @@ test('逐项签批全部重大公文，核对追报与派系结算',()=>{
     e.choices.forEach((action,index)=>{
       const s=fresh();
       present(s,id);
+      s.lord.corruption=action.minCorruption??40;
+      if(action.needsMalleus) s.empire.worldFlags.push('world_bureau_malleus');
       for(const [key,n] of Object.entries(action.requires??{})) {
         const group=Object.hasOwn(s.empire.council,key)?s.empire.council:s.empire.organs;
         group[key]=n;
@@ -195,7 +198,7 @@ test('固定种子连续一千季，跨任期无空缺或重复席位',()=>{
     for(const f of s.routines) if(!s.ending && r()<.6) assert.ok(expedite(s,f.eventId,Math.floor(r()*3),r));
     for(const f of s.files) if(!s.ending){
       const choices=EVENTS.get(f.eventId).choices;
-      assert.ok(decide(s,f.eventId,choices.indexOf(pick(choices.filter(c=>permitted(s.empire,c)))),r));
+      assert.ok(decide(s,f.eventId,choices.indexOf(pick(choices.filter(c=>allowed(s,c)))),r));
     }
     if(!s.ending) assert.ok(advance(s,r));
     if(s.ending) assert.ok(succeed(s,Math.floor(r()*3),r));

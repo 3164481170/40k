@@ -378,3 +378,57 @@ meter::-moz-meter-bar{background:#c09b56}
   summary h2{font-size:15px;letter-spacing:.5px;gap:5px}
   #quota{font-size:11px;letter-spacing:0;white-space:nowrap}
 }
+
+/* 个人铭牌与亚空间回声 */
+#soul{gap:15px;min-height:44px;padding:0 8px;flex:none}
+#soul:hover{background:#c5a0590b}
+.soul-bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 6px;width:107px;font-size:12px;line-height:1}
+.soul-bar svg{grid-row:span 2;width:22px;height:22px}
+.loyal{color:#dfbb73}
+.loyal svg{width:36px}
+.tainted{color:#c69be6}
+.soul-bar strong{font:bold 15px var(--mono)}
+.soul-track{grid-column:2/4;background:#373433;height:4px}
+.soul-track span{display:block;height:100%;background:currentColor;box-shadow:0 0 5px currentColor}
+.soul-link{font-size:12px;color:#c1a7d0}
+.gaze-report{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin:22px 0}
+.gaze-report .soul-bar{width:auto}
+#scandal,.legacy{margin-bottom:12px;padding:9px 12px;color:#d7aedf;font-size:13px;background:#231927;border-left:2px solid #9860bf}
+.legacy{margin:12px 0 0}
+.option.forbidden{background:linear-gradient(110deg,#301c3b,#1e1826);color:#e3beff;border-color:#8149a4;box-shadow:inset 0 0 15px #903bba22}
+.option.forbidden b{color:#df9bff;border-color:#764591}
+.option.forbidden:hover{background:#3c214c;border-color:#cd8fee}
+#whispers{position:fixed;right:.4vw;top:35%;height:60vh;width:18px;pointer-events:none;z-index:4;color:#bf88d7;font:12px/1.5 var(--serif);letter-spacing:.13em;text-shadow:0 0 5px #cd60fe}
+#whispers span{writing-mode:vertical-rl;position:absolute;inset:0;opacity:0;animation:voice linear infinite}
+#whispers[data-count="1"] span{animation-name:oneVoice}
+#whispers[data-count="2"] span{animation-name:twoVoices}
+#whispers[data-count="3"] span{animation-name:threeVoices}
+@keyframes voice{0%,24%,100%{opacity:0}4%,19%{opacity:.8}}
+@keyframes oneVoice{0%,100%{opacity:.45}20%,80%{opacity:.9}}
+@keyframes twoVoices{0%,49%,100%{opacity:0}7%,42%{opacity:.8}}
+@keyframes threeVoices{0%,33%,100%{opacity:0}5%,27%{opacity:.8}}
+.distorted:after{background:repeating-linear-gradient(transparent 0 3px,#6b2a9126 3px 4px),linear-gradient(transparent 40%,#841abe12 49%,transparent 53%);background-size:100% 4px,100% 175%;box-shadow:inset 0 0 44px #71119740;animation:interference 7s linear infinite}
+@keyframes interference{0%{background-position:0 0,0 100%}49%{background-position:0 0,0 51%}50%{background-position:0 2px,0 52%}100%{background-position:0 0,0 0}}
+@media(max-width:1160px){
+  #soul{gap:10px;padding:0}
+  .regency{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  #identity{flex-wrap:wrap;gap:2px 12px;padding:5px 0}
+  #whispers{position:relative;inset:auto;width:100%;height:25px;text-align:center;padding:3px 0;background:#21152a;z-index:1;letter-spacing:.04em}
+  #whispers span{writing-mode:horizontal-tb;line-height:25px}
+}
+@media(max-width:899px){
+  .regency{grid-template-columns:minmax(0,1fr) auto;gap:0 4px}
+  #soul{grid-column:1/-1;grid-row:2;gap:14px;justify-content:space-between;min-height:42px;border-top:1px solid #332d30}
+  #soul .soul-bar{width:auto;flex:1}
+  article{scroll-margin-top:255px}
+}
+@media(max-width:680px){
+  #identity{gap:1px}
+  .option.forbidden>span:first-child{text-align:left}
+  article{scroll-margin-top:215px}
+}
+@media(max-height:550px){article{scroll-margin-top:4px}}
+@media(prefers-reduced-motion:reduce){
+  .distorted:after,#whispers span{animation:none}
+  #whispers span:first-child{opacity:.85}
+}

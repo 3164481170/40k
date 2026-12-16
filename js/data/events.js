@@ -18,7 +18,7 @@ const originalBase = [
     ]),
   file('shard', '火星机械教', '失落的 STC 碎片',
     '下巢矿工掘出一枚仍在运转的标准建造模板碎片。两支贤者会众已为其归属互判对方犯下技术异端。铸造总监请准秘密试机，唯欧姆尼赛亚可旁观。', [
-      order('准许密试，封存记录', {military:13, faith:-8}, defer('tomb', 2, 'trial', ['mars_favor'])),
+      order('准许密试，封存记录', {military:13, faith:-8}, {...defer('tomb', 2, 'trial', ['mars_favor']),loyaltyDelta:-7,corruptionDelta:8,gazeDelta:{tzeentch:5}}),
       order('移交审判庭圣物库', {faith:9, logistics:-10},{favor:{inquisition:8,mechanicus:-7}})
     ]),
   file('shadow', '帝国海军 · 远望哨', '虫巢舰队的阴影',
@@ -29,13 +29,13 @@ const originalBase = [
     ]),
   file('choir', '星语庭', '第十三声晚祷',
     '巢都下层的工人每日听见十三声钟响。当地圣堂只有十二口钟。告解师循声找到一座混沌邪教礼拜堂，唱诗班却能逐字背诵明日的敕令。', [
-      order('收编唱诗班为御用先知', {stability:12, faith:-10}, defer('echo', 2, 'choir_kept')),
+      order('收编唱诗班为御用先知', {stability:12, faith:-10}, {...defer('echo', 2, 'choir_kept'),loyaltyDelta:-6,corruptionDelta:10,gazeDelta:{tzeentch:5}}),
       order('封闭下巢，逐户听取告解', {faith:10, military:-10}),
       PURGE
     ]),
   file('house', '导航者领航院', '三眼家族的血债',
     '两大导航者家族在婚礼上互宣绝嗣。如今三百艘满载朝圣者的运输舰停泊虚空，等待一位肯睁开第三只眼的贵胄。', [
-      order('垄断航权，赐予胜者', {logistics:13, stability:-9}, defer('ransom', 3, 'charter', ['navigator_patron'])),
+      order('垄断航权，赐予胜者', {logistics:13, stability:-9}, {...defer('ransom', 3, 'charter', ['navigator_patron']),gazeDelta:{tzeentch:4}}),
       order('以王座金库清偿血债', {stability:9, logistics:-11})
     ]),
   file('lock', '异端审判庭', '缄默星系封锁令',
@@ -57,7 +57,7 @@ const originalBase = [
   file('strike', '铸造世界 · 格里亚', '无声的万座熔炉',
     '因润滑圣油遭克扣，铸造世界的劳工集体停工。技术神甫拒绝承认罢工一词，呈报的故障类别为「肉体部件疲劳」。', [
       order('恢复圣油与口粮配给', {stability:11, logistics:-12}),
-      order('准许全面机仆化', {logistics:11, stability:-13})
+      order('准许全面机仆化', {logistics:11, stability:-13},{gazeDelta:{khorne:4}})
     ]),
   file('beacon', '星炬庭', '熄灭的烛席',
     '星炬的光芒又黯淡了一分。空缺的烛席等待灵能者入座，黑船的货舱里却只有一纸加盖四十道印章的延期证明。', [
@@ -72,7 +72,7 @@ const originalBase = [
     ]),
   file('saint', '国教圣座', '流泪的黄铜圣像',
     '圣像眼窝渗出黑油。数百万朝圣者堵塞军用铁路，只求将额头贴上冰冷的轨枕。机械教的检修申请已被列为亵渎证物。', [
-      order('册封神迹，开放朝圣', {faith:12, logistics:-11},{favor:{ecclesiarchy:9,mechanicus:-6}}),
+      order('册封神迹，开放朝圣', {faith:12, logistics:-11},{favor:{ecclesiarchy:9,mechanicus:-6},gazeDelta:{slaanesh:4}}),
       order('驱散人群，恢复军列', {military:9, faith:-10})
     ]),
   file('fuel', '燃料统筹署', '冰海下的黑金',
@@ -83,7 +83,7 @@ const originalBase = [
   file('plague', '医护修会', '灰肺症的账单',
     '灰肺症夺去了下层巢都半数工头。修女们献出最后的药箱，贵族尖塔的宴会厅仍在用净化空气吹奏管风琴。', [
       order('征用尖塔净化设备', {stability:12, faith:-5, logistics:-9}),
-      order('隔断升降梯，保全上巢', {logistics:8, stability:-11})
+      order('隔断升降梯，保全上巢', {logistics:8, stability:-11},{corruptionDelta:5,gazeDelta:{nurgle:5}})
     ]),
   file('mutiny', '舰队政委处', '哗变者的口粮',
     '战列舰「恒忍」号的水手扣押了配给官。他们愿为神皇赴死，但请先发还被拖欠六年的尸淀粉。', [
@@ -93,7 +93,7 @@ const originalBase = [
   file('ledger', '帝国档案院', '一颗不存在的行星',
     '书记员在誊抄时遗漏了一颗矿业世界。依照圣法，该星已不存在。然而她仍在按时缴纳精金，且不断请求救援。', [
       order('重开卷宗，承认臣民', {stability:9, logistics:-10}),
-      order('接收无主贡物', {logistics:10, stability:-12},{favor:{administratum:6,custodes:-7}})
+      order('接收无主贡物', {logistics:10, stability:-12},{favor:{administratum:6,custodes:-7},loyaltyDelta:-8,gazeDelta:{slaanesh:4}})
     ]),
   file('relic', '战斗修女会', '殉道者的归途',
     '失守要塞中尚存一截圣女指骨。修会请求抽调最后的预备队迎回圣物。要塞中另有四万伤兵，未列入请求。', [
