@@ -130,14 +130,15 @@ test('四组余震在致死批示后保留，换届不改到期季度，不额�
     assert.ok(s.ending);
     assert.equal(s.archive.martyrs,1);
     s=fromTablet(s);
-    assert.deepEqual(s.empire.delayedQueue,[{eventId:id(target),due}]);
+    const causalOrigin={sourceQuarter:7,sourceLordName:s.lord.name,sourceLabel:EVENTS.get(id(start)).choices[key].label};
+    assert.deepEqual(s.empire.delayedQueue,[{eventId:id(target),due,causalOrigin}]);
     assert.ok(succeed(s,0,first));
     assert.ok(s.empire.worldFlags.includes('world_cataclysm_'+target));
     while(s.empire.turn<due) {
       assert.ok(!s.files.some(f=>f.eventId===id(target)));
       seal(s);
     }
-    assert.deepEqual(high(s),[{eventId:id(target),due,choice:null}]);
+    assert.deepEqual(high(s),[{eventId:id(target),due,causalOrigin,choice:null}]);
     assert.equal(s.empire.delayedQueue.length,0);
     assert.ok(decide(s,id(target),0,first));
   }

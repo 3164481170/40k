@@ -1,3 +1,4 @@
+import { narrate } from './causality.js';
 import { archiveStatus, openArchive } from './archive-ui.js';
 import { regalia, openVault } from './vault-ui.js';
 import { terminal, powers } from './vault.js';
@@ -132,7 +133,7 @@ const artwork = new Map();
 function files() {
   const left = state.files.filter(f=>f.choice===null);
   $('#count').textContent = '已批示  '+(3-left.length)+' / 3';
-  $('#files').innerHTML = state.files.map(({eventId,choice,region:port},i)=>{
+  $('#files').innerHTML = state.files.map(({eventId,choice,region:port,causalOrigin,urgent},i)=>{
     const e = EVENTS.get(eventId);
     const done = choice!==null, open = active===eventId;
     const follow = CHAIN_EVENTS.includes(e);
@@ -144,10 +145,11 @@ function files() {
       <button class="cover" data-id="${eventId}" aria-expanded="${open}">
         ${e.isCataclysm?crisisBadge:''}${legendPlate(e)}
         <canvas aria-hidden="true"></canvas>
-        <span class="meta"><em>${done?'已批':INTERVENTIONS.includes(e)?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
-        <span class="title">${e.title}</span>${chevron}
+        <span class="meta"><em>${done?'已批':(urgent||INTERVENTIONS.includes(e))?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
+        ${causalOrigin?'<span class="causal-origin"></span>':''}
+        <span class="title"></span>${chevron}
       </button>
-      ${open?`<div class="paper">${origin}${dark?'':agencyTags(e,state.empire)}${replyText(e)}<p>${e.text}</p>
+      ${open?`<div class="paper">${origin}${dark?'':agencyTags(e,state.empire)}${replyText(e)}<p class="event-copy"></p>
         ${done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
           e.choices.map((c,j)=>{
             if (!visible(state.lord,c)) return '';
@@ -157,6 +159,17 @@ function files() {
           }).join('')}
       </div>`:''}<div class="result"></div></article>`;
   }).join('');
+  // 导入晶板的姓名和死因仅作纯文本插入。
+  document.querySelectorAll('#files article').forEach((card,i)=>{
+    const file=state.files[i],event=EVENTS.get(file.eventId),o=file.causalOrigin;
+    card.querySelector('.title').textContent=narrate(state,file,event.title);
+    const copy=card.querySelector('.event-copy');
+    if(copy) copy.textContent=narrate(state,file,event.text);
+    if(o) {
+      const line=card.querySelector('.causal-origin');
+      line.textContent=line.title='【档案回溯】溯源于第 '+o.sourceQuarter+' 季 · '+o.sourceLordName+' — '+o.sourceLabel;
+    }
+  });
   showResults('#files .result',state.files);
   document.querySelectorAll('#files canvas').forEach((canvas,i)=>{
     const id = state.files[i].eventId;

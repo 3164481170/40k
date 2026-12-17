@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 10 灭顶之灾与泰拉至暗时刻
+# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 11 跨包因果与烈焰圣战
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 71 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 80 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -15,7 +15,7 @@
 
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
-| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions、exterminatus | 跨领主延续，只有硬重置清除 |
+| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions、exterminatus、triggeredSynergyIds、synergyTurns、eventHistory、flagOrigins | 跨领主延续，只有硬重置清除 |
 | lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters、equippedRelics、warpQuarters | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
 | 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds、archive | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、patriarch、frontline、treason、fallen_ 加神名键、ruin 或 night |
 
@@ -29,7 +29,7 @@
 1. 决策先应用数值、两类标记和追报，先检查王座熄灭和太阳星域覆灭，再检查直接殉职、堕落、叛国，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
 2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
 3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。顶部销毁按钮与覆灭页重开共用确认框，确认后调用 newGame 覆盖时间线。
-4. 每季先置入到期的远征战报、禁军与刺客庭强制公文，再按 due 升序处理到期追报，同名或超额者留队。第七季起有机会从空位中抽一份主危机。常规与高危公文按条件从未抽记录中选取，用尽后分别保留最近 12 份与 4 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
+4. 每季先置入到期的远征战报、禁军与刺客庭强制公文，再处理到期的联动急令和普通追报，各自按 due 升序，同名或超额者留队。第七季起有机会从空位中抽一份主危机。常规与高危公文按条件从未抽记录中选取，用尽后分别保留最近 12 份与 4 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
 
 ## 出身配置
 
@@ -69,7 +69,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 - eventId 在两库间唯一。choices 通常有 2–3 项，亚空间追报含 4 项。effects 使用四维键和带符号整数，省略项不变。
 - 常规事件可带 `"requiredWorldFlags":["grain_taken"]` 与 `"conditions":{"logistics":{"min":0,"max":30}}`。所有条件同时满足才可抽取，范围含两端。audit 和 debt 分别演示这两种门槛。
-- 选项的 worldFlags 和 personalFlags 均为去重字符串数组。世界变局进入前者，派系私交、个人病症等进入后者。requiredWorldFlags、requiredPersonalFlags 各自只查询对应作用域，所有标记与数值条件同时成立才能抽取。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存为 eventId 和绝对季度 due。连锁事件只能由队列送达，可再次触发下一环。
+- 选项的 worldFlags 和 personalFlags 均为去重字符串数组。世界变局进入前者，派系私交、个人病症等进入后者。requiredWorldFlags、requiredPersonalFlags 各自只查询对应作用域，所有标记与数值条件同时成立才能抽取。triggerAfter 指向连锁库，delayTurns 是正整数，入队保存 eventId、绝对季度 due 和 causalOrigin。连锁事件只能由队列送达，可再次触发下一环。
 
 ## V1 / V2 已占用标识
 
@@ -86,7 +86,7 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-全库共 228 份，含 150 份主池公文、39 份延迟追报、4 份强制公文和 35 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+全库共 252 份，含 164 份主池公文、49 份延迟追报、4 份强制公文和 35 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
 1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
@@ -601,6 +601,93 @@ M8 的实际代码只处理固定选项。M9 在 `js/engine.js` 的 `resolve` �
 
 `node --test tests/cataclysm.test.mjs` 覆盖节奏临界点、洗牌、优先投递、全部批示与赌局结果、余震、死亡档与终局优先级、灰骑士和低语门槛。Chromium 验收覆盖 320、390、768、1360 像素视口，检查警报样式、双音与静音、直接殉职、读档、继任和余震。用提交 `9846cba` 生成的在位、待继任及换任后三类旧档与晶板验证兼容性。
 
+
+## Milestone 11 · 跨包因果与烈焰圣战
+
+### 规则和存档
+
+- `js/data/synergies.js` 导出 `SYNERGY_RULES`。每行以稳定的 `id` 标识，附 `label`、`targetEventId`、`action`。规则按数组顺序评估。新增派发目标应注册为 CHAIN_EVENTS，加权目标应注册为 BASE_EVENTS，每个加权目标使用一条规则。用 `node scripts/register-packs.mjs` 更新清单，`js/data/events.js` 自动合并。引用校验见 `tests/synergies.test.mjs`。
+- `js/causality.js` 的 matches 对以下条件取交集。requiredWorldFlags 和 requiredPersonalFlags 各自必须全部命中。anySourceEvents 只需一个事件已批复，含速批。seenBaseEventIds 是当任洗牌记录，不作签批证据。requiresDeadLord 可取 true、false、实际死因键、fallen（四种 fallen_ 死因）或 collapse（logistics、stability、military、faith）。查询从殉职录末尾向前查找。
+- stateChecks 的键为状态路径，值为布尔值或含 min、max 任一端点的闭区间。区间省略的一端不设限。不存在的数值不命中。星域 crisis 采用 endangered 判定，回升期低于 30 仍属危机。equipped.类别统计当前供奉槽，expeditions.星域统计该地未签收的远征。
+- 非终局的重大公文、速批、政令和封季结算后，以及换任前，schedule 从符合条件的规则中每季最多新增一份追报，已在途或在当季公文中的同名目标跳过。urgent 下季优先，delay 延迟 1 至 4 季，due = empire.turn + delayTurns。高危追报最早第 7 季送达。返航与机构传票保留原优先级，三席已满会顺延。triggerAfter 和焚化炉追报独立排期。殉职不撤销已入队联动，送到未批的追报按原 due、synergyId、urgent 和来源退回。
+- weight 只放大已通过资格和洗牌检查的公文权重 multiplier 倍，未命中不消耗冷却。oncePerTimeline 仅限一次，cooldownQuarters 按全局季度差计。派发在入队时登记，加权在抽中时登记。linkedAction 在 randomOutcomes 取定后复制并合并四维 bonusEffects，可附加 reportSuffix。bonusChoice 是从 0 起的选项索引，省略则对整份公文生效。预览沿用决策迷雾，预言圣物也看不到修正值和概率。实收批复记入“因果关联”，暗面仍延迟回执。
+- `empire.triggeredSynergyIds` 为已触发的唯一规则 ID 数组，`synergyTurns` 按规则 ID 保存上次触发的零基 turn。`eventHistory` 按 eventId、`flagOrigins` 按实际标记键保存最近一次写入的来源快照，含 sect 派生键。只有当任 personalFlags 能满足私交条件。四项跨代继承，硬重置清空。沿用 version 7 和 TERRA8，读档和晶板导入会给缺失字段补空数组或空对象。旧队列照常投递，不推测过往未记录的签署者。
+- `causalOrigin` 随 delayedQueue 进入 files，加权公文直接带入 files。sourceQuarter 为从 1 起的全局季度，sourceLordName 为签署人，sourceLabel 为选项动作或规则短名。前任规则取匹配的殉职记录，有签批证据的规则优先取本次命中的来源，再取最近一季，纯状态或缺少历史快照则记录规则成立时的季度、当任与规则名。堕落抹名覆盖当任留下的来源。UI 仅在标题上方显示单行档案回溯，窄屏可横向滑动。narrate 对标题、正文和战报中的 `{{predecessorName}}`、`{{predecessorCause}}` 使用最近匹配的 name、cause，无记录时显示“先任高领主”和封存说明。来自存档的姓名与死因通过 textContent 渲染。
+
+### 20 条规则与实际键名
+
+同一行的不同条件同时成立。事件列中的“或”表示 anySourceEvents，标记以 W 和 P 区分世界与个人。效果列中的选项序号从 0 起。
+
+| 规则 ID 与缘由 | 来源及条件 | 目标 eventId | 动作与复用 | 隐性修正 |
+| --- | --- | --- | --- | --- |
+| `scaffold` 断头台下的军官名册 | 死因 `treason` | `crusade_evt_traitors` | 下季急令，单次 | — |
+| `erasure` 禁军封存的抹名卷 | 死因 `fallen`，W `world_warp_scandal` | `crusade_evt_traitors` | 延迟 2 季，单次 | 审判官在名册上又凿去了一行。 |
+| `mould` 纳垢侵蚀的弹药账 | `bureau_evt_ash` 或 `warp_evt_ink` 或 `redtape2_evt_stamp` 或 `cataclysm_evt_scrapcode`，`empire.backlog` ≥ 65，`lord.warpGaze.nurgle` ≥ 10 | `crusade_evt_misfire` | 延迟 2 季，单次 | — |
+| `wax` 旧军粮案的验收印 | W `world_bureau_wax`，`lord.stats.logistics` ≤ 40，`empire.backlog` ≥ 45 | `crusade_evt_misfire` | 延迟 3 季，单次 | — |
+| `blackbox` 禁军截获的黑箱供奉册 | `equipped.forbidden` ≥ 1，`lord.corruption` ≥ 30，`empire.organs.custodes` ≤ 45 | `crusade_evt_reliquary` | 延迟 2 季，单次 | — |
+| `titan` 泰坦圣殿与恶魔庭的联署 | W `world_bureau_malleus`，P `personal_warp_tzeentch`，`empire.organs.grey_knights` ≥ 40 | `crusade_evt_reliquary` | 延迟 3 季，单次 | 选项 0 faith +2 · 泰坦的兄弟替殉道者念完了安魂经。 |
+| `redseal` 异端庭重查被封的供词 | W `world_redtape2_confessions`，W `world_bureau_hereticus` | `crusade_evt_seizure` | 延迟 2 季，单次 | — |
+| `estate` 免税行宫案牵连圣战军需 | P `personal_redtape2_landlord`，`lord.loyalty` ≤ 68，`empire.council.inquisition` ≥ 45 | `crusade_evt_seizure` | 延迟 4 季，单次 | — |
+| `lostships` 朦胧星域黑船失联 | `throne_evt_blind` 或 `throne_evt_hush` 或 `rogue_evt_lantern`，`empire.segmentums.obscurus.isDarkImperium` = true | `crusade_evt_manifest` | 下季急令，单次 | — |
+| `derelict` 远东失联的特许状船队 | `empire.segmentums.ultima.isDarkImperium` = true，`expeditions.ultima` ≥ 1 | `crusade_evt_manifest` | 延迟 2 季，单次 | — |
+| `vengeance` 灭绝令幸存者的刺杀委托 | `warp_evt_edict` 或 `legend_evt_hunger_1`，`empire.exterminatus` ≥ 1，`empire.organs.assassinorum` ≥ 64 | `crusade_evt_knife` | 延迟 2 季，单次 | — |
+| `double` 血色游戏遗失的替身名册 | `cataclysm_evt_mask` 或 `cataclysm_evt_defection` 或 `legend_evt_vigil_4`，`empire.organs.assassinorum` ≥ 72，`lord.loyalty` ≤ 65 | `crusade_evt_knife` | 下季急令，单次 | — |
+| `regent` 摄政征船令与军务部争议 | W `world_legend_hulls`，`empire.council.munitorum` ≥ 55 | `crusade_evt_fuel` | 权重 ×9，冷却 8 季 | 选项 0 military +2 · 被征用的私舰替前线送到了最后一批燃料。 |
+| `pulpit` 金翼圣迹引发教区之争 | `legend_evt_beacon_1` 或 `warp_evt_penitents`，`empire.council.ecclesiarchy` ≥ 60，`lord.stats.faith` ≥ 50 | `crusade_evt_mitres` | 权重 ×10，冷却 8 季 | — |
+| `trenches` 失守战区追查前朝军令 | 死因 `collapse`，`empire.segmentums.ultramar.crisis` = true | `crusade_evt_trench` | 权重 ×12，冷却 8 季 | — |
+| `embargo` 特许私掠与海军扣船案 | W `world_daily_north_pass`，P `navigator_patron` | `crusade_evt_prize` | 权重 ×8，冷却 8 季 | 选项 1 logistics +3 · 领航院旧友免收了返程的航费。 |
+| `lastlight` 圣战舰队挤占黑船航道 | W `world_crusade_gunships`，`empire.throneStability` ≤ 35 | `throne_evt_blind` | 权重 ×10，冷却 8 季 | 选项 0 stability +2 · 炮舰在废船间为黑船引航。 |
+| `widows` 抚恤簿上的幽灵团 | `bureau_evt_pensions` 或 `daily_evt_colors` 或 `cataclysm_evt_arrears`，`lord.stats.military` ≥ 1 且 ≤ 45 | `crusade_evt_commissar` | 权重 ×8，冷却 8 季 | — |
+| `firebrand` 修会私刑牵动禁军问责 | P `personal_crusade_firebrand`，`empire.organs.custodes` ≤ 55 | `legend_evt_vigil_1` | 权重 ×9，单次 | — |
+| `supply` 赎罪军粮单上的第二枚印 | W `world_crusade_penal`，`empire.council.administratum` ≤ 50 | `bureau_evt_ration` | 权重 ×7，冷却 8 季 | 全部 logistics -2 · 粮车经过赎罪军营地时又轻了一些。 |
+
+#### 规则引用的旧标记写入位置
+
+| 标记 | 可写入的事件与选项序号 |
+| --- | --- |
+| `world_warp_scandal` | js/engine.js 的 fall 在堕落时写入 |
+| `world_bureau_wax` | `bureau_evt_candles` [0] |
+| `world_bureau_malleus` | `bureau_evt_ink` [0]、`bureau_evt_choirmaster` [0]、`warp_evt_library` [0]、`legend_evt_beacon_3` [1] |
+| `personal_warp_tzeentch` | `warp_evt_prophets` [2]、`warp_evt_box` [2]、`warp_evt_quill` [2] |
+| `world_redtape2_confessions` | `redtape2_evt_ink` [0] |
+| `world_bureau_hereticus` | `bureau_evt_ink` [2]、`bureau_evt_stamp` [1]、`legend_evt_beacon_1` [0]、`warp_evt_salon` [0]、`legend_evt_beacon_2` [0] |
+| `personal_redtape2_landlord` | `redtape2_evt_cottage` [0] |
+| `world_legend_hulls` | `legend_evt_convoy_1` [0] |
+| `world_daily_north_pass` | `daily_evt_passage` [0] |
+| `navigator_patron` | `house` [0] |
+
+### pack_crusade.js · 烈焰圣战与星海泥潭
+
+14 份主池、4 份直接追报和 6 份联动专属收束。49 个选项中 15 个包含 randomOutcomes，共 64 种结算。下表列出全部新增 ID 与写入的标记，方括号内为零基选项序号。四条直接追报都在首项签署后排期，概率分支胜负均兑现。
+
+| 板块 | eventId | 标题与星域 | 来源或去向 | 写入的标记 |
+| --- | --- | --- | --- | --- |
+| 修会 | `crusade_evt_bones` | 两座圣龛，一副遗骨 · solar | 2 季后 → `crusade_evt_vigil` | `world_crusade_vigil` [0] |
+| 修会 | `crusade_evt_cinders` | 尚未签署的火刑状 · tempestus | 主池 | `personal_crusade_firebrand` [0] |
+| 修会 | `crusade_evt_mitres` | 伪圣人互证案 · solar | 主池 | — |
+| 修会 | `crusade_evt_mercy` | 圣餐要趁热 · ultramar | 主池 | — |
+| 修会 | `crusade_evt_bell` | 不许钟声越过战壕 · obscurus | 主池 | — |
+| 修会 | `crusade_evt_vigil` | 守灵者也成了遗物 · solar | 直接追报 | — |
+| 海军 | `crusade_evt_fuel` | 普罗米修姆的最后一桶 · ultramar | 主池 | — |
+| 海军 | `crusade_evt_mutiny` | 舰长们熄灭了航灯 · ultima | 主池 | — |
+| 海军 | `crusade_evt_prize` | 私舰即日充公 · ultima | 3 季后 → `crusade_evt_salvage` | `world_crusade_salvage` [0]、`world_crusade_gunships` [0] |
+| 海军 | `crusade_evt_oxygen` | 按军衔分配的空气 · obscurus | 主池 | — |
+| 海军 | `crusade_evt_convoy` | 迟到的第一艘船 · tempestus | 主池 | — |
+| 海军 | `crusade_evt_salvage` | 请归还阵亡的祖母 · ultima | 直接追报 | — |
+| 防线 | `crusade_evt_trench` | 壕沟里的第九个春天 · ultramar | 主池 | — |
+| 防线 | `crusade_evt_commissar` | 最后一个行刑队 · ultramar | 2 季后 → `crusade_evt_rollcall` | `world_crusade_rollcall` [0] |
+| 防线 | `crusade_evt_penal` | 罪囚的第一面军旗 · tempestus | 3 季后 → `crusade_evt_plunder` | `world_crusade_plunder` [0]、`world_crusade_penal` [0] |
+| 防线 | `crusade_evt_bridge` | 伤兵的过桥费 · ultramar | 主池 | — |
+| 防线 | `crusade_evt_rollcall` | 阵亡者点名 · ultramar | 直接追报 | — |
+| 防线 | `crusade_evt_plunder` | 赦免状的背面 · tempestus | 直接追报 | `personal_crusade_absolution` [1] |
+| 联动 | `crusade_evt_traitors` | 先任的旧部 · ultramar | `scaffold`、`erasure` | — |
+| 联动 | `crusade_evt_misfire` | 请凭此联领取炮弹 · ultramar | 高危 `mould`、`wax` | — |
+| 联动 | `crusade_evt_reliquary` | 圣龛里面还有一座军营 · obscurus | 高危 `blackbox`、`titan` | — |
+| 联动 | `crusade_evt_seizure` | 空白供词上的手印 · solar | `redseal`、`estate` | — |
+| 联动 | `crusade_evt_manifest` | 黑船与特许舰共用的灯 · obscurus | `lostships`、`derelict` | — |
+| 联动 | `crusade_evt_knife` | 只差委托人的死讯 · solar | 高危 `vengeance`、`double` | — |
+
+本轮使用 `node --test tests/synergies.test.mjs` 逐条验证源、条件、目标、冷却、全部 64 种结算、抹名、连续继任和旧档迁移。另以 M10 提交 `a667111` 生成在位、待继任、换任后三组存档和晶板，逐字段对比。Chromium 在 320、390、768、1360 像素下验证档案回溯、前任回退、危机与普通公文、加权隐藏修正及编年史。
 
 ## 下一轮建议
 

@@ -32,7 +32,8 @@ test('致命批复保留后果，跨年继任与二度殉职',()=>{
   assert.deepEqual(s.lord.personalFlags,[]);
   assert.equal(s.lord.reignQuarters,1);
   assert.deepEqual(s.lord.seenBaseEventIds,s.files.map(f=>f.eventId));
-  assert.deepEqual(empire.delayedQueue,[{eventId:'tomb',due:5}]);
+  assert.deepEqual(empire.delayedQueue,[{eventId:'tomb',due:5,
+    causalOrigin:{sourceQuarter:4,sourceLordName:lord.name,sourceLabel:'准许密试，封存记录'}}]);
   assert.ok(!succeed(s,1));
   s.lord.stats.faith=1;
   enact(s,'vault');

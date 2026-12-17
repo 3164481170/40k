@@ -95,8 +95,9 @@ test('遍历每项批示和全部概率区间，核对实际回执、效果、�
       assert.equal(empire.world_bureaucracy_rot,c.burn?1:0);
       if(e.segmentum) assert.equal(empire.segmentums[e.segmentum].stability,65+defenseDelta(o.effects));
       const q=o.triggerAfter;
-      assert.deepEqual(empire.delayedQueue,q?[{eventId:q.eventId,due:q.delayTurns}]:
-        c.burn?[{eventId:'bureau_evt_ash',due:3}]:[]);
+      const causalOrigin={sourceQuarter:1,sourceLordName:lord.name,sourceLabel:c.label};
+      assert.deepEqual(empire.delayedQueue,q?[{eventId:q.eventId,due:q.delayTurns,causalOrigin}]:
+        c.burn?[{eventId:'bureau_evt_ash',due:3,causalOrigin}]:[]);
       assert.deepEqual(decodeTablet(encodeTablet(s,true)).state,s);
       offset+=o.weight??1;
     }

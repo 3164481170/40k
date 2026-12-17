@@ -1,3 +1,4 @@
+import { initCauses } from './causality.js';
 import { valid, SAVE_KEY } from './engine.js';
 import { ARCHIVE_KEY, combine, award } from './archive.js';
 import { AUDIO_KEY } from './audio.js';
@@ -62,6 +63,7 @@ export function decodeTablet(code) {
     const bytes=Uint8Array.from(atob(parts[2]),c=>c.charCodeAt(0));
     if(checksum(bytes)===parts[1]) {
       const snapshot=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+      initCauses(snapshot.state.empire);
       if(validTablet(snapshot)) return snapshot;
     }
   } catch { /* 不将导入内容或底层异常写入界面 */ }

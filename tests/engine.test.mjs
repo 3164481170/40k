@@ -1,3 +1,4 @@
+import { SYNERGY_RULES } from '../js/data/synergies.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_EVENTS, CHAIN_EVENTS, INTERVENTIONS } from '../js/data/events.js';
@@ -8,7 +9,7 @@ import { eligible, newGame, decide, enact, advance, EVENTS, KEYS, date, remainin
 test('公文、政令与连锁引用完整',()=>{
   assert.equal(EVENTS.size, BASE_EVENTS.length+CHAIN_EVENTS.length+INTERVENTIONS.length);
   assert.ok(BASE_EVENTS.length>=20 && CHAIN_EVENTS.length>=8);
-  const targets=new Set(['bureau_evt_ash']);
+  const targets=new Set(['bureau_evt_ash',...SYNERGY_RULES.filter(r=>r.action!=='weight').map(r=>r.targetEventId)]);
   for(const e of EVENTS.values()) {
     assert.ok([2,3].includes(e.choices.length) || (e.choices.length===4 && e.choices[3].needsMalleus));
     for(const c of e.choices) {

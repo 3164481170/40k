@@ -1,3 +1,5 @@
+import { initCauses, validCauses, redactOrigins, drawLinked, linkedAction, origin, schedule, narrate } from './causality.js';
+import { sectFlag } from './data/factions.js';
 import { RELICS } from './data/relics.js';
 import { collection, saveCollection, validSlots, gifts, grant, powers, ward, terminal } from './vault.js';
 import { arrivals, receive, validFleet, RETURNS } from './expeditions.js';
@@ -46,16 +48,17 @@ export function eligible(e, {empire,lord}) {
 
 function draw(s, random) {
   const {empire,lord} = s;
-  empire.delayedQueue.sort((a,b) => a.due-b.due);
+  empire.delayedQueue.sort((a,b)=>Number(!!b.urgent)-Number(!!a.urgent) || a.due-b.due);
   const files = arrivals(empire);
   for(const urgent of mandatory(empire)) {
     if(files.length<3) files.push(urgent);
     else empire.backlash=true; // 两船同季归港且禁军到场，刺客庭保留下季优先权。
   }
   const drawn = id => files.some(f=>f.eventId===id);
-  empire.delayedQueue = empire.delayedQueue.filter(({eventId,due}) => {
+  empire.delayedQueue = empire.delayedQueue.filter(entry=>{
+    const {eventId,due}=entry;
     if (due > empire.turn || files.length === 3 || drawn(eventId)) return true;
-    files.push({eventId,due,choice:null});
+    files.push({...entry,choice:null});
     return false;
   });
   // 返航、机构传票、追报优先。每季至多额外抽一次主危机，不改变三个席位。
@@ -72,9 +75,9 @@ function draw(s, random) {
       lord.seenBaseEventIds=lord.seenBaseEventIds.filter(id=>!ids.has(id) || recent.includes(id));
       pool=deck.filter(e=>!recent.includes(e.eventId) && !drawn(e.eventId));
     }
-    const {eventId}=pool[Math.floor(random()*pool.length)];
-    files.push({eventId,choice:null});
-    lord.seenBaseEventIds.push(eventId);
+    const file=drawLinked(s,pool,random);
+    files.push(file);
+    lord.seenBaseEventIds.push(file.eventId);
   }
   if(files.length<3 && crises.length && !files.some(f=>EVENTS.get(f.eventId).isCataclysm) &&
       random()<era(empire.turn).crisisChance) pick(crises,4);
@@ -99,6 +102,7 @@ export function newGame(random=Math.random,known=[],archive) {
     lord:appoint(nominees(1,random)[0],Object.fromEntries(KEYS.map(k=>[k,50]))),
     orders:[], edict:null, ending:null, candidates:[]
   };
+  initCauses(s.empire);
   draw(s, random);
   award(s);
   return s;
@@ -119,6 +123,7 @@ function fall(s,key,random) {
   };
   if (record.god) {
     record.name=ERASED;
+    redactOrigins(s,ERASED);
     if (!empire.worldFlags.includes(SCANDAL_FLAG)) empire.worldFlags.push(SCANDAL_FLAG);
   }
   empire.deadLordsHistory.push(record);
@@ -126,7 +131,7 @@ function fall(s,key,random) {
   empire.log.unshift({turn:empire.turn, orders:[...s.orders, record.name+' 殉职 · '+record.title]});
   // 已送达但未签批的追报仍须由下任处置，保留原到期次序。
   const pending = s.files.filter(f=>f.choice===null && chainIds.has(f.eventId));
-  empire.delayedQueue.unshift(...pending.map(f=>({eventId:f.eventId,due:f.due ?? empire.turn})));
+  empire.delayedQueue.unshift(...pending.map(({choice,...f})=>({...f,due:f.due??empire.turn})));
   s.candidates = nominees(3,random);
 }
 
@@ -163,10 +168,6 @@ function apply(s, action, random, region) {
   lord.personalFlags = [...new Set([...lord.personalFlags,...(action.personalFlags || [])])];
   updateOffices(empire,action);
   updateMind(lord,action);
-  if (action.triggerAfter) {
-    const {eventId, delayTurns} = action.triggerAfter;
-    empire.delayedQueue.push({eventId, due:empire.turn+delayTurns});
-  }
   if(action.exterminatus) empire.exterminatus++;
   if(lord.corruption<75) lord.warpQuarters=0;
   if(action.throneDelta) empire.throneStability=throne(empire.throneStability+action.throneDelta);
@@ -193,16 +194,30 @@ function outcome(action,random) {
 
 // 先截取实际差额，再处理季度损失和殉职归档，避免把换季成本算进批示。
 function resolve(s,action,order,random,file,event) {
-  action=outcome(action,random);
+  action=linkedAction(file,outcome(action,random));
   const region=file?.region??event?.segmentum;
   if(event?.grantRelicId && !action.grantRelicId) action={...action,grantRelicId:event.grantRelicId};
   const before=readings(s), known=s.unlockedRelicIds.length;
+  const e=s.empire,queued=e.delayedQueue.length;
   apply(s,ward(s.lord,action),random,region);
+  const source=origin(s,action.label??action.title);
+  if(event) e.eventHistory[event.eventId]=source;
+  const flags=[...action.worldFlags??[],...action.personalFlags??[]];
+  if(action.sect) flags.push(sectFlag(action.sect));
+  for(const flag of flags) e.flagOrigins[flag]=source;
+  if(action.triggerAfter) {
+    const {eventId,delayTurns}=action.triggerAfter;
+    e.delayedQueue.push({eventId,due:e.turn+delayTurns});
+  }
+  // 焚化炉经 updateOffices 写入的灰烬追报同样需要来源。
+  for(const entry of e.delayedQueue.slice(queued)) entry.causalOrigin=source;
   if(file?.region) receive(s,file);
   const delta=changes(s,before,known);
-  record(s,file,order,region,action.report ? action.report+' · '+delta : delta,event?.title);
+  const report=narrate(s,file,action.report);
+  record(s,file,order,region,report?report+' · '+delta:delta,event?.title);
   s.lastDecision=file?.eventId??null;
   checkEnding(s,random,false,action.fatalEnding);
+  if(!terminal(s)) schedule(s,EVENTS,source);
   award(s,{throne:before.throne});
 }
 
@@ -278,6 +293,7 @@ export function advance(s, random=Math.random) {
   apply(s,{effects,gazeDelta,favor:passive.favor,corruptionDelta:passive.corruption+era(empire.turn).corruption},random);
   if(known<s.unlockedRelicIds.length) s.orders.push('派系献礼 · '+newGifts(s,known));
   checkEnding(s,random,true);
+  if(!terminal(s)) schedule(s,EVENTS);
   if (s.ending) { award(s); return true; }
   if(lord.corruption>=75) lord.warpQuarters++;
   const key = originOf(lord.origin).bonus;
@@ -291,6 +307,7 @@ export function advance(s, random=Math.random) {
 
 export function succeed(s,index,random=Math.random) {
   if (!s.ending || terminal(s) || !Number.isInteger(index) || !s.candidates[index]) return false;
+  schedule(s,EVENTS);
   const person = s.candidates[index];
   const favor={...originOf(person.origin).ties};
   if (s.ending==='treason') {
@@ -359,6 +376,7 @@ function migrate(raw) {
     s.heirRelics=[];
     s.version=6;
   }
+  initCauses(s.empire);
   s.unlockedRelicIds=collection(s.unlockedRelicIds);
   gifts(s);
   if(s.version===6) {
@@ -388,7 +406,7 @@ export function valid(s) {
   const person = p=>typeof p.name==='string' && originOf(p.origin);
   const dead = empire.deadLordsHistory;
   const end=doom(empire);
-  return s.version===7 && validArchive(s.archive) &&
+  return s.version===7 && validArchive(s.archive) && validCauses(s) &&
     [empire.exterminatus,lord.warpQuarters].every(n=>Number.isSafeInteger(n) && n>=0) &&
     validSlots(s,lord.equippedRelics) && validSlots(s,s.heirRelics) &&
     validFleet(empire) && Number.isInteger(empire.throneStability) && throne(empire.throneStability)===empire.throneStability &&

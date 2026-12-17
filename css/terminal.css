@@ -791,3 +791,13 @@ article.cataclysm:not(.done){animation:cataclysm-pulse 2.3s ease-in-out infinite
 @media(prefers-reduced-motion:reduce){
   article.cataclysm:not(.done){animation:none;border-color:#ff8174}
 }
+
+/* 沿用公文封面，长署名单行省略，完整出处保留在文本和原生提示中。 */
+.causal-origin{
+  position:relative;display:block;margin:6px 22px 0 0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;color:#d0b788;font:12px/1.55 var(--serif);text-shadow:0 1px 3px #000
+}
+@media(max-width:680px){.causal-origin{font-size:11px;margin-right:14px}}
+@media(pointer:coarse),(max-width:680px){
+  .causal-origin{overflow-x:auto;scrollbar-width:none;text-overflow:clip}
+}
