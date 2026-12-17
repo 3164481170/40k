@@ -121,7 +121,7 @@ export function linkedAction(file,action) {
 export function redactOrigins(s,alias) {
   const e=s.empire,firstQuarter=e.turn+2-s.lord.reignQuarters;
   const sources=[...Object.values(e.eventHistory),...Object.values(e.flagOrigins),
-    ...[...e.delayedQueue,...s.files].map(f=>f.causalOrigin)];
+    ...[...e.delayedQueue,...e.deferredQueue,...s.files].flatMap(f=>[f.causalOrigin,f.originalOrigin])];
   for(const item of sources) {
     if(item?.sourceQuarter>=firstQuarter && item.sourceLordName===s.lord.name) item.sourceLordName=alias;
   }
@@ -136,7 +136,8 @@ export function validCauses(s) {
     obj(e.synergyTurns) && Object.keys(e.synergyTurns).length===ids.length && Object.entries(e.synergyTurns).every(([id,t])=>
       ids.includes(id) && Number.isSafeInteger(t) && t>=0 && t<=e.turn) &&
     [e.eventHistory,e.flagOrigins].every(m=>obj(m) && Object.values(m).every(validOrigin)) &&
-    [...e.delayedQueue,...s.files].every(f=>
+    [...e.delayedQueue,...e.deferredQueue,...s.files].every(f=>
+      (f.originalOrigin===undefined || validOrigin(f.originalOrigin)) &&
       (f.causalOrigin===undefined || validOrigin(f.causalOrigin)) &&
       (f.synergyId===undefined || (ids.includes(f.synergyId) && byId.get(f.synergyId).targetEventId===f.eventId &&
         f.causalOrigin && !!f.urgent===(byId.get(f.synergyId).action==='urgent'))) &&

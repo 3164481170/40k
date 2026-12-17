@@ -191,6 +191,7 @@ export const BASE_EVENTS = [...originalBase,...collect('BASE_EVENTS')];
 export const CHAIN_EVENTS = [...originalChains,...collect('CHAIN_EVENTS')];
 export const INTERVENTIONS = collect('INTERVENTIONS');
 export const ROUTINE_EVENTS = collect('ROUTINE_EVENTS');
+export const FOLLOW_UPS = Object.assign({},...collect('FOLLOW_UPS'));
 
 const ids = new Set();
 for (const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS,...ROUTINE_EVENTS]) {
@@ -224,4 +225,22 @@ const arcs={forge:'solar',escrow:'ultima',hunger:'ultramar',beacon:'obscurus',co
 for(const e of [...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS]) {
   const region=byId.get(e.eventId) ?? arcs[e.eventId.match(/^legend_evt_(\w+)_\d+$/)?.[1]];
   if(region && !e.segmentum) e.segmentum=region;
+}
+
+// 质询不参加普通抽签，原卷挂载与概率分支都须指向已注册的面圣传票。
+const hearings=new Set(INTERVENTIONS.filter(e=>e.isInterrogation).map(e=>e.eventId));
+const sources=new Map([...BASE_EVENTS,...CHAIN_EVENTS,...INTERVENTIONS].map(e=>[e.eventId,e]));
+function checkLink(source,link) {
+  const {eventId,chance=1}=typeof link==='string'?{eventId:link}:link;
+  if(!hearings.has(eventId) || !Number.isFinite(chance) || chance<0 || chance>1)
+    throw Error('无效面圣质询 '+source+' → '+eventId);
+}
+for(const [source,choices] of Object.entries(FOLLOW_UPS)) {
+  for(const [i,link] of Object.entries(choices)) {
+    if(!sources.get(source)?.choices[i]) throw Error('无效质询来源 '+source+' '+i);
+    checkLink(source,link);
+  }
+}
+for(const [id,e] of sources) for(const c of e.choices) {
+  for(const a of [c,...c.randomOutcomes??[]]) if(a.immediateFollowUp) checkLink(id,a.immediateFollowUp);
 }

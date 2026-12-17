@@ -1,3 +1,5 @@
+import { initDocket, postpone, returnDeferred, pendingHearing, summon, validDocket } from './docket.js';
+export { canDefer, pendingHearing } from './docket.js';
 import { initCauses, validCauses, redactOrigins, drawLinked, linkedAction, origin, schedule, narrate } from './causality.js';
 import { sectFlag } from './data/factions.js';
 import { RELICS } from './data/relics.js';
@@ -54,15 +56,16 @@ function draw(s, random) {
     if(files.length<3) files.push(urgent);
     else empire.backlash=true; // 两船同季归港且禁军到场，刺客庭保留下季优先权。
   }
+  returnDeferred(s,files);
   const drawn = id => files.some(f=>f.eventId===id);
   empire.delayedQueue = empire.delayedQueue.filter(entry=>{
     const {eventId,due}=entry;
-    if (due > empire.turn || files.length === 3 || drawn(eventId)) return true;
+    if (due > empire.turn || files.length >= 3 || drawn(eventId)) return true;
     files.push({...entry,choice:null});
     return false;
   });
   // 返航、机构传票、追报优先。每季至多额外抽一次主危机，不改变三个席位。
-  const eligibleBase = BASE_EVENTS.filter(e=>eligible(e,s));
+  const eligibleBase = BASE_EVENTS.filter(e=>!drawn(e.eventId) && eligible(e,s));
   const ordinary = eligibleBase.filter(e=>!e.isCataclysm);
   const crises = eligibleBase.filter(e=>e.isCataclysm);
   function pick(deck,keep) {
@@ -103,6 +106,7 @@ export function newGame(random=Math.random,known=[],archive) {
     orders:[], edict:null, ending:null, candidates:[]
   };
   initCauses(s.empire);
+  initDocket(s.empire);
   draw(s, random);
   award(s);
   return s;
@@ -130,7 +134,10 @@ function fall(s,key,random) {
   if(s.archive) s.archive.martyrs++;
   empire.log.unshift({turn:empire.turn, orders:[...s.orders, record.name+' 殉职 · '+record.title]});
   // 已送达但未签批的追报仍须由下任处置，保留原到期次序。
-  const pending = s.files.filter(f=>f.choice===null && chainIds.has(f.eventId));
+  const pending = s.files.filter(f=>f.choice===null && !f.deferCount && chainIds.has(f.eventId));
+  for(const {choice,...file} of s.files) {
+    if(choice===null && file.deferCount) empire.deferredQueue.push(file);
+  }
   empire.delayedQueue.unshift(...pending.map(({choice,...f})=>({...f,due:f.due??empire.turn})));
   s.candidates = nominees(3,random);
 }
@@ -213,15 +220,27 @@ function resolve(s,action,order,random,file,event) {
   for(const entry of e.delayedQueue.slice(queued)) entry.causalOrigin=source;
   if(file?.region) receive(s,file);
   const delta=changes(s,before,known);
-  const report=narrate(s,file,action.report);
+  const verdict=typeof event?.isForgery==='boolean'?(event.isForgery?'伪造瞒报':'真实急报'):'';
+  const report=[verdict,narrate(s,file,action.report)].filter(Boolean).join(' · ');
   record(s,file,order,region,report?report+' · '+delta:delta,event?.title);
   s.lastDecision=file?.eventId??null;
   checkEnding(s,random,false,action.fatalEnding);
   if(!terminal(s)) schedule(s,EVENTS,source);
+  if(file && s.files.includes(file)) summon(s,file,action,random);
   award(s,{throne:before.throne});
 }
 
+export function defer(s,id) {
+  const file=s.files.find(f=>f.eventId===id);
+  if(!postpone(s,file,EVENTS.get(id))) return false;
+  schedule(s,EVENTS);
+  award(s);
+  return true;
+}
+
 export function decide(s, id, index, random=Math.random) {
+  const hearing=pendingHearing(s);
+  if(hearing && id!==hearing.eventId) return false;
   const file = s.files.find(f => f.eventId === id);
   const e = EVENTS.get(id);
   if (s.ending || !file || file.choice !== null || !Number.isInteger(index) || !e.choices[index]) return false;
@@ -377,6 +396,7 @@ function migrate(raw) {
     s.version=6;
   }
   initCauses(s.empire);
+  initDocket(s.empire);
   s.unlockedRelicIds=collection(s.unlockedRelicIds);
   gifts(s);
   if(s.version===6) {
@@ -413,8 +433,8 @@ export function valid(s) {
     validGalaxy(empire) && validMind(lord) && validOffices(s) && Number.isInteger(empire.turn) && empire.turn>=0 &&
     person(lord) && Number.isInteger(lord.reignQuarters) && lord.reignQuarters>0 &&
     KEYS.every(k=>Number.isInteger(lord.stats[k]) && lord.stats[k]>=0 && lord.stats[k]<=100) &&
-    Array.isArray(files) && files.length===3 && files.every(f=>EVENTS.has(f.eventId) &&
-      (f.choice===null || (Number.isInteger(f.choice) && EVENTS.get(f.eventId).choices[f.choice]))) &&
+    Array.isArray(files) && validDocket(s,EVENTS) && files.every(f=>EVENTS.has(f.eventId) &&
+      (f.choice===null || f.choice==='deferred' || (Number.isInteger(f.choice) && EVENTS.get(f.eventId).choices[f.choice]))) &&
     empire.delayedQueue.every(q=>chainIds.has(q.eventId) && Number.isInteger(q.due)) && empire.cooldowns &&
     [s.orders,empire.worldFlags,lord.personalFlags,lord.seenBaseEventIds,dead,candidates].every(Array.isArray) &&
     empire.log.every(l=>Array.isArray(l.orders)) &&

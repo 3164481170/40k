@@ -1,3 +1,5 @@
+import { clueFor, insightFor } from './data/origin_insights.js';
+import { originOf } from './data/origins.js';
 import { narrate } from './causality.js';
 import { archiveStatus, openArchive } from './archive-ui.js';
 import { regalia, openVault } from './vault-ui.js';
@@ -8,7 +10,7 @@ import { initMap, drawMap, resetMap } from './galaxy-ui.js';
 import { allowed, visible } from './warp.js';
 import { renderMind, gazeReport, mindCosts, interventionHint } from './warp-ui.js';
 import { favors, requirements, preview, showResults, agencyTags, officePanels } from './office-ui.js';
-import { launch, reinforce, expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
+import { defer, canDefer, pendingHearing, launch, reinforce, expedite, EVENTS, KEYS, date, newGame, load, save, decide, remaining, enact, ready, advance, succeed } from './engine.js';
 import { FACTIONS } from './data/factions.js';
 import { GLOBAL_EDICTS } from './data/edicts.js';
 import { identity, succession, lineage } from './lineage.js';
@@ -125,38 +127,48 @@ const crisisBadge=`<span class="crisis-badge">
     <path d="M10 2h12l8 8v12l-8 8H10l-8-8V10zM2 16h5m18 0h5"/>
     <path fill="currentColor" stroke="none" d="M13 7h6l-2 12h-2zm1 14h4v4h-4z"/>
   </svg>最高级灭绝警报 · 帝国存亡危机</span>`;
+const hearingBadge='<span class="crisis-badge">'+icon('seal')+'紧急面圣质询</span>';
 function openFile(id) {
   active=id;
-  if(interacted && !state.ending && EVENTS.get(id)?.isCataclysm) play('alarm');
+  if(!interacted || state.ending) return;
+  if(EVENTS.get(id)?.isCataclysm) play('alarm');
+  else if(EVENTS.get(id)?.isInterrogation) play('summons');
 }
 const artwork = new Map();
 function files() {
   const left = state.files.filter(f=>f.choice===null);
-  $('#count').textContent = '已批示  '+(3-left.length)+' / 3';
+  const hearing=pendingHearing(state);
+  $('#count').textContent = '已处理  '+(state.files.length-left.length)+' / '+state.files.length;
   $('#files').innerHTML = state.files.map(({eventId,choice,region:port,causalOrigin,urgent},i)=>{
     const e = EVENTS.get(eventId);
     const done = choice!==null, open = active===eventId;
-    const follow = CHAIN_EVENTS.includes(e);
+    const follow = CHAIN_EVENTS.includes(e), held=choice==='deferred';
+    const hint=!done && clueFor(state,e), note=!done && insightFor(state.lord,e);
+    const status=held?'延议':done?'已批':(urgent||INTERVENTIONS.includes(e))?'急令':follow?'追报':'待批';
     const sector=port??e.segmentum;
     const region=SECTORS[sector];
     const dark=state.empire.segmentums[sector]?.isDarkImperium;
     const origin=region?`<div class="origin ${dark?'noise':''}">${region.name} · ${dark?'星炬黯淡 · ??? 亚空间干扰 · 下季回执':region.detail}</div>`:'';
-    return `<article class="${e.isCataclysm?'cataclysm ':''}${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
-      <button class="cover" data-id="${eventId}" aria-expanded="${open}">
-        ${e.isCataclysm?crisisBadge:''}${legendPlate(e)}
+    return `<article class="${e.isInterrogation?'hearing ':''}${e.isCataclysm?'cataclysm ':''}${e.legendCharacter?'legend ':''}${open?'open':''} ${done?'done':''}">
+      <button class="cover" data-slot="${i}" aria-expanded="${open}" ${hearing?'disabled':''}>
+        ${e.isInterrogation?hearingBadge:e.isCataclysm?crisisBadge:''}${legendPlate(e)}
         <canvas aria-hidden="true"></canvas>
-        <span class="meta"><em>${done?'已批':(urgent||INTERVENTIONS.includes(e))?'急令':follow?'追报':'待批'}</em> NO. 0${i+1} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
+        <span class="meta"><em>${status}</em> NO. ${String(i+1).padStart(2,'0')} <i></i> ${e.legendCharacter?'加密直连':e.source}</span>
         ${causalOrigin?'<span class="causal-origin"></span>':''}
         <span class="title"></span>${chevron}
       </button>
-      ${open?`<div class="paper">${origin}${dark?'':agencyTags(e,state.empire)}${replyText(e)}<p class="event-copy"></p>
-        ${done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
+      ${open?`<div class="paper">${origin}${dark?'':agencyTags(e,state.empire)}${replyText(e)}
+        ${hint?`<div class="clue">[内务审校存疑] ${hint}</div>`:''}
+        <p class="event-copy"></p>
+        ${note?`<div class="insight"><b>直觉批注 · ${originOf(state.lord.origin).title}</b>　${note}</div>`:''}
+        ${held?'<div class="signed">已搁置 · 下季重呈</div>':done?`<div class="signed">已批示 · ${e.choices[choice].label}</div>`:
           e.choices.map((c,j)=>{
             if (!visible(state.lord,c)) return '';
             return `<button class="option ${c.minCorruption?'forbidden':''}" data-index="${j}" ${allowed(state,c)?'':'disabled'}>
               <span><b>${'ABCD'[j]}</b>${c.minCorruption?'禁忌低语 · ':''}${c.label}</span>
               ${requirements(c)}${interventionHint(c)}${preview(state.lord,c,region)}</button>`;
           }).join('')}
+        ${canDefer(state,state.files[i])?'<button class="defer" data-defer>搁置延议</button>':''}
       </div>`:''}<div class="result"></div></article>`;
   }).join('');
   // 导入晶板的姓名和死因仅作纯文本插入。
@@ -167,7 +179,11 @@ function files() {
     if(copy) copy.textContent=narrate(state,file,event.text);
     if(o) {
       const line=card.querySelector('.causal-origin');
-      line.textContent=line.title='【档案回溯】溯源于第 '+o.sourceQuarter+' 季 · '+o.sourceLordName+' — '+o.sourceLabel;
+      const first=file.originalOrigin;
+      const trace=file.deferCount
+        ? o.sourceLabel+' · '+o.sourceLordName+(first?' — 初卷 '+first.sourceLabel:'')
+        : '溯源于第 '+o.sourceQuarter+' 季 · '+o.sourceLordName+' — '+o.sourceLabel;
+      line.textContent=line.title='【档案回溯】'+trace;
     }
   });
   showResults('#files .result',state.files);
@@ -273,7 +289,7 @@ function render() {
 }
 function nextFile() {
   if (!state.files.every(f=>artwork.has(f.eventId))) artwork.clear();
-  openFile(state.files.find(f=>f.choice===null)?.eventId);
+  openFile((pendingHearing(state)??state.files.find(f=>f.choice===null))?.eventId);
   render();
 }
 function reset() {
@@ -312,8 +328,9 @@ function info(title,body) {
   dialog.scrollTop=0;
 }
 $('#soul').onclick=()=>info('领主心理防线 · 四神注视',gazeReport(state.lord));
-$('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与腐化条查看四神注视。每季审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
+$('#settings').onclick=()=>info('终端规程',`<p>点击铭牌上的忠诚与腐化条查看四神注视。每季通常审阅三份公文，可另颁一道政令。政令冷却从颁布当季算起。盖印后，出身特质给予一项支柱加成。</p>
   <p>点击星图节点，每季可花 8 后勤或军力增援一域，防线最多恢复 ${22+powers(state.lord).aidBonus}。防线降至 15 会停税并拖累军力，恢复至 30 解围。太阳星域归零即帝国覆灭。</p>
+  <p>审校存疑也可能是真报。每季可搁置一份普通公文，积压增加，屡次拖延会招致问责。遇面圣质询须先答复。</p>
   <p>公文先批后验。供奉预言圣物可见方向。暗面电报批后显示实际变化，次季收到正式回执。</p>
   <p>王座稳定性不高于 25，星炬告急。归零后无法继任。可颁布黑衣舰队灵能者大征召或火星紧急维护令恢复王座。</p>
   <p>第 17 季与第 37 季进入新时代。星图可派遣两支远征队。派系好感达到 85 时献礼，圣物图鉴跨时间线保留。</p>
@@ -338,19 +355,29 @@ $('#ending').onclick=event=>{
 $('#files').onclick=event=>{
   const btn=event.target.closest('button');
   if(!btn) return;
-  if(btn.dataset.id) {
-    openFile(active===btn.dataset.id?null:btn.dataset.id);
+  if(btn.hasAttribute('data-slot')) {
+    const id=state.files[Number(btn.dataset.slot)].eventId;
+    openFile(active===id?null:id);
     files();
     if(!active) return;
     if(!EVENTS.get(active).isCataclysm) play('relay');
-  } else if(decide(state,active,Number(btn.dataset.index))) {
-    reveal(state.files.find(f=>f.eventId===active));
+  } else if(btn.hasAttribute('data-defer')?defer(state,active):decide(state,active,Number(btn.dataset.index))) {
+    if(!pendingHearing(state)) reveal(state.files.find(f=>f.eventId===active));
     play('seal');
     nextFile();
   }
   const target=$('.open') || $('#advance');
-  if(!state.ending && target.getBoundingClientRect().top < $('header').offsetHeight)
+  if(state.ending) return;
+  const top=target.getBoundingClientRect().top;
+  if(pendingHearing(state)) {
+    // 上一件的行内回执正好在质询之前，避免浮动回执遮住答复。
+    $('#verdict').hidden=true;
+    const receipt=target.previousElementSibling.querySelector('.result');
+    receipt.style.scrollMarginTop=getComputedStyle(target).scrollMarginTop;
+    receipt.scrollIntoView({block:'start'});
+  } else if(top<$('header').offsetHeight || top>innerHeight*.55) {
     target.scrollIntoView({block:'start'});
+  }
 };
 $('#edicts').onclick=event=>{
   const btn=event.target.closest('button');

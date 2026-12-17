@@ -84,6 +84,10 @@ const cues={
     voice('triangle',61,52,.35,1.2,.018,true);
     voice('sine',128,101,.21,.9,.08);
   },
+  summons() {
+    voice('triangle',294,277,.32,.2,.07);
+    voice('triangle',196,185,.34,.27,.22);
+  },
   alarm() {
     voice('triangle',174,166,.66,.36,.09);
     voice('triangle',116,108,.68,.48,.34);

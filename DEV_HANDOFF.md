@@ -1,10 +1,10 @@
-# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 11 跨包因果与烈焰圣战
+# 神圣泰拉 · 高领主沉思者终端 V1.7 · Milestone 12 假电报、内行直觉与面圣质询
 
 ## 启动和验证
 
 在项目根目录运行 `python3 -m http.server 3000`，访问 http://localhost:3000/ 。浏览器按 ES 模块加载，无需打包、安装依赖或外部素材服务。不要直接双击 HTML。
 
-- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 80 组断言结果。
+- 使用 Node 24 执行 `node --test`。也可直接执行 `node --test --test-isolation=none` 查看 90 组断言结果。
 - 语法检查用 `for f in js/*.js js/data/*.js js/data/packs/*.js scripts/*.mjs tests/*.mjs; do node --check "$f" || exit; done`。
 - 浏览器回归覆盖 320、390、768、900、1360 px。用旧版第 4 季度存档触发死亡，刷新后候选人应保持不变，殉职录只有一条。选人跨年后，应先收到已到期追报。验证销毁按钮的返回与确认分支，重置后第一季四项全为 50。
 - 页面由 `index.html` 与 `css/terminal.css` 控制。低于 900 px 切换到单列。公文、政令与编年史在 `js/ui.js`，顶部身份、候选人和殉职录在 `js/lineage.js`。图标与插画分别在 `js/icons.js`、`js/engraving.js`。
@@ -15,9 +15,9 @@
 
 | 层级 | 字段 | 生命周期 |
 | --- | --- | --- |
-| empire | turn、worldFlags、delayedQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions、exterminatus、triggeredSynergyIds、synergyTurns、eventHistory、flagOrigins | 跨领主延续，只有硬重置清除 |
+| empire | turn、worldFlags、delayedQueue、deferredQueue、cooldowns、log、deadLordsHistory、council、organs、backlog、world_bureaucracy_rot、summons、backlash、segmentums、reinforced、pendingReports、throneStability、expeditions、exterminatus、triggeredSynergyIds、synergyTurns、eventHistory、flagOrigins | 跨领主延续，只有硬重置清除 |
 | lord | name、origin、stats、reignQuarters、personalFlags、seenBaseEventIds、loyalty、corruption、warpGaze、scandalQuarters、equippedRelics、warpQuarters | 继任时整体替换。origin 是出身模板 ID，stats 为当前四维数值 |
-| 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds、archive | 保存本季三份重大公文、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、patriarch、frontline、treason、fallen_ 加神名键、ruin 或 night |
+| 根级流程 | version、files、routines、orders、edict、ending、candidates、heirRelics、lastDecision、unlockedRelicIds、archive | 保存本季重大公文、加送的质询、两份速批、批复、所用政令以及待继任现场。ending 为 null、崩溃维度、patriarch、frontline、treason、fallen_ 加神名键、ruin 或 night |
 
 - turn 是唯一的绝对季度计数，从 0 起算。date(turn) 推导年、季，避免跨年时重复计时。reignQuarters 从 1 起算，含就任季和殉职季。
 - 同源 localStorage 沿用键 `terra.cogitator.v1`，内容升级至 `version:7`。V1 无版本号旧档首次载入时，flags 全部转入 worldFlags，queue 转入 delayedQueue，recent 剔除追报后转入 seenBaseEventIds。保留旧数值、批复、冷却和已有日志，随机补齐首任姓名、出身，在位时长取 turn+1。旧版没有记录的私交不推断。旧死亡档补记一次殉职并生成三名候选人。然后与 version 2 一样补齐默认议会、机构、积压与速批。旧档当前领主不追溯出身修正，不改变已抽重大公文、旧候选或追报。version 3 旧档在此基础上补齐新任领主心理默认值，不追溯旧决定。version 4 补入五域默认值、空回执队列与增援额度。按 eventId 更新当季与历史传奇署名及禁军终幕改称的选项，保留原有决定和追报进度。version 5 补入王座 80、空的远征队与供奉槽、独立图鉴，不追扣过去季度的王座损耗。version 6 升级时新建档案馆并追溯可核实的成就。渲染后覆盖原槽位。
@@ -28,8 +28,8 @@
 
 1. 决策先应用数值、两类标记和追报，先检查王座熄灭和太阳星域覆灭，再检查直接殉职、堕落、叛国，再按 logistics、stability、military、faith 顺序选出首个归零维度。致死批示也能触发连锁。死亡立即禁止普通操作，不发季度被动。
 2. fall 取 `js/data/endings.js` 的 title、cause、epitaph，连同姓名、职衔、在位时长、死亡季度和维度快照追加至 deadLordsHistory。编年史记录当季已批命令和殉职。已送达但未批的追报按原 due 重新入队，未批常规公文随任期结束作废。
-3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重新抽三份，写入就任日志。顶部销毁按钮与覆灭页重开共用确认框，确认后调用 newGame 覆盖时间线。
-4. 每季先置入到期的远征战报、禁军与刺客庭强制公文，再处理到期的联动急令和普通追报，各自按 due 升序，同名或超额者留队。第七季起有机会从空位中抽一份主危机。常规与高危公文按条件从未抽记录中选取，用尽后分别保留最近 12 份与 4 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，追报另携原到期季度 due。
+3. 死亡页从已保存的 candidates 渲染，读档不再调用 fall。succeed 接收从 0 起算的候选人下标，换人后仅推进一季，重建本季公文，写入就任日志。顶部销毁按钮与覆灭页重开共用确认框，确认后调用 newGame 覆盖时间线。
+4. 每季先置入到期的远征战报、禁军与刺客庭强制公文，返还延议卷，再处理到期的联动急令和普通追报，各自按 due 升序，同名或超额者留队。第七季起有机会从空位中抽一份主危机。常规与高危公文按条件从未抽记录中选取，用尽后分别保留最近 12 份与 4 份再洗牌，继任时整副牌重洗。请维持至少 15 个无条件常规事件。files 每项含 eventId 和零基 choice，未批为 null，已延议为 deferred，追报另携原到期季度 due。
 
 ## 出身配置
 
@@ -86,9 +86,9 @@ id 必须唯一且稳定。icon 对应 js/icons.js 中的图标。四项修正�
 
 ## 扩展包自动注册
 
-全库共 252 份，含 164 份主池公文、49 份延迟追报、4 份强制公文和 35 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
+全库共 280 份，含 180 份主池公文、53 份延迟追报、12 份强制公文（含 8 份面圣质询）和 35 份日常速批。浏览器使用已提交的静态模块清单，无需在部署主机上安装 Node。
 
-1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
+1. 在 `js/data/packs/` 新建符合 `pack_[a-z0-9_]+.js` 的 ES 模块。可分别导出 BASE_EVENTS、CHAIN_EVENTS、INTERVENTIONS、ROUTINE_EVENTS 数组，空类别可省略。可另导出 FOLLOW_UPS 挂载质询。扩展包只依赖共享数据或工具，避免反向导入 events.js 或 engine.js。
 2. 开发时运行 `node scripts/register-packs.mjs --watch`，新增、删除或改名时会按文件名自动重建 `js/data/pack-registry.js`。也可运行 `node scripts/register-packs.mjs` 一次性扫描。只改已注册文件内容不需要生成。原生浏览器模块无法直接枚举服务器目录。
 3. `js/data/events.js` 按类别合并原库与注册包，对四类事件进行全局 ID 去重检查。强制公文的入口包括 `js/bureau.js` 的 mandatory 与 `js/expeditions.js` 的 arrivals。触发追报用 triggerAfter，目标必须在 CHAIN_EVENTS。扩展包普通选项的四维和好感单项变动均在 −12 至 +15 内。
 4. 运行 `node scripts/register-packs.mjs --check` 与 `node --test`，提交扩展包及生成的注册清单。为旧存档保留已发布的 ID 与选项顺序。
@@ -688,6 +688,78 @@ M8 的实际代码只处理固定选项。M9 在 `js/engine.js` 的 `resolve` �
 | 联动 | `crusade_evt_knife` | 只差委托人的死讯 · solar | 高危 `vengeance`、`double` | — |
 
 本轮使用 `node --test tests/synergies.test.mjs` 逐条验证源、条件、目标、冷却、全部 64 种结算、抹名、连续继任和旧档迁移。另以 M10 提交 `a667111` 生成在位、待继任、换任后三组存档和晶板，逐字段对比。Chromium 在 320、390、768、1360 像素下验证档案回溯、前任回退、危机与普通公文、加权隐藏修正及编年史。
+
+## Milestone 12 · 假电报、内行直觉、延议与面圣质询
+
+### 读牌与决策迷雾
+
+- `js/data/packs/pack_forgeries.js` 经静态注册表合并。新增 28 卷，包括 16 份主池来文、4 份后续追报、8 份质询。共 72 个选项，16 个带 randomOutcomes。12 份伪报和 4 份真报都能收到审校提示。
+- 主池来文的 `isForgery` 为布尔值，true 表示伪造瞒报，false 表示真实急报。省略时沿用旧公文流程。事实属于事件，随机分支仅影响行动后果。延议、读档、换任均不会重掷真伪。批示后 resolve 在回执开头写入判定，随后附上实际分支的报告和净变化。暗面仍按原规则先展示批后回执，下季写入正式日志。延议不产生判定。
+- `clueCheck` 中的 origins 为出身 ID 数组，favor 为派系键到最低好感的映射，relics 为圣物 ID 数组。任意出身、任一派系达标或已供奉任一指定圣物时，clueFor 返回 clueHint。当前各卷要求相应派系至少 65，或匹配出身，或供奉 stone、mirror、atlas 之一。永久图鉴仅解锁不算供奉。批前两类卡片用相同模板和槽位编号，HTML 不存真伪或事件 ID。预言沿用 revealDirection，只给方向。
+- `js/data/origin_insights.js` 导出 ORIGIN_INSIGHTS、insightFor、clueFor。guard、church、mars、admin、ordo、navy 各 8 条，长度 15 至 45 字。依配置顺序匹配 eventId、legendCharacter.factionTag 或 source、title、text 中的 keywords，首条命中即止。旁注只在未批正文下出现，不查阅选项、隐藏后果或真伪。标题从 originOf(lord.origin).title 读取。新增规则后用测试确认确实可命中。
+
+### 延议与跨代存档
+
+- 存档键、version 7、TERRA8 均沿用。newGame、load 的迁移路径和 decodeTablet 都经 `js/docket.js` 的 initDocket 初始化 `empire.deferredQueue`，缺省为空数组。已有 files、delayedQueue、候选人、当季批复与署名无需重算。validDocket 校验卷号、延议次数、队列、质询前件和步数。
+- `canDefer(s,file)` 与 `defer(s,eventId)` 共用资格判定。普通主池与非紧急追报可延议。isCataclysm、urgent、INTERVENTIONS、canDefer 为 false 的来文均不可延议，质询待答时也不可操作。每季仅一次，额度直接取自本季 files 中是否存在 `choice === 'deferred'`。其余选择仍用 null 或零基整数。延议会把 backlog 增加 10，封顶 100，记入当季日志。不会执行选项、留下已批 eventHistory、触发 triggerAfter 或揭晓真相。
+- 队列项保留 eventId、synergyId 等上下文。due 为当前 turn 加一，deferCount 按这份公文累计，causalOrigin 记录搁置季度与签署者，已有原始来源时保存到 originalOrigin。重呈使用原文和原有联动修正。第二次起每次重呈内政好感损失 5，实际扣减记入日志，spoiled 避免未批时换届重复扣罚。未批的重呈件仍由下任接手，堕落抹名同步覆盖两种来源。
+- 返航、强制机构公文先到，延议卷随后按期重呈，再补联动急令、到期追报和随机公文。若前三席已被强制来文占满，到期延议卷当季加送，普通追报按旧规则顺延。重呈卷从新抽候选中排除。新一季的常规席位仍为三份。
+
+### 同季质询
+
+- 在重大公文选项或 randomOutcomes 分支上写 `immediateFollowUp`，值为传票 ID 字符串或 `{eventId, chance}`，chance 是 0 至 1 的触发概率，缺省为 1。旧卷通过扩展包导出的 `FOLLOW_UPS` 按来源 ID 和零基选项编号挂载。优先使用实际命中的选项或分支，再查挂载表。目标必须是 INTERVENTIONS 中标有 isInterrogation 的公文。events.js 在合并时检查链接和概率。
+- resolve 先结算原批示和死亡，再由 summon 把质询插在源卷紧后方。每条链的 hearingDepth 依次为 1、2，不再向下递归。同季同名传票只发一次。待答时优先展开、播放轻声 summons、锁住其余重大卷和盖印。独立政令与速批沿用旧规则。待答传票本身保存在 files 中，刷新或恢复晶板不会重抽。死亡即结束当面追问，原卷已排期的跨季后果继续生效。
+- 固定入口包括 forge_evt_seal 的查印、forge_evt_witness 的交钥匙与反审讯。另有 forge_evt_grain、forge_evt_ranks、forge_evt_chorus、forge_evt_widows、forge_evt_pardon 等的查案分支。gate、staff、knock、cantor 可通往 oath，reverse 可通往 staff。已到第二步时停止。
+- 独立挂载表如下，未列出的旧选项保持原状。
+
+| 来源 | 选项 | 质询目标 | 条件 |
+| --- | --- | --- | --- |
+| `bureau_evt_vigil` | 2 · 拒绝质询，逐客封门 | `forge_evt_gate` | 必问 |
+| `bureau_evt_blacklist` | 1 · 由替身出席自己的葬礼 | `forge_evt_knock` | 必问 |
+| `crusade_evt_seizure` | 1 · 接受密供，保留拨款署 | `forge_evt_staff` | 必问 |
+| `crusade_evt_knife` | 1 · 交出私库，赎回整份名单 | `forge_evt_knock` | 0.65 |
+| `legend_evt_convoy_1` | 1 · 保护泰拉近轨储备 | `forge_evt_regent` | 0.5 |
+| `forge_evt_witness` | 2 · 在副本上改写囚车的去向 | `forge_evt_reverse` | 必问 |
+| `forge_evt_widows` | 1 · 封存婚册，重查死亡日期 | `forge_evt_reverse` | 0.45 |
+
+### 新 eventId 与标记清单
+
+下表收录所有新增事件和两类标记。审校一栏列出出身及派系，所有来文另可由上文列出的圣物启用提示。标记从实际命中的选项或随机分支写入。
+
+| eventId | 标题 | 类型 | 审校 | 延迟目标 | 写入标记 |
+| --- | --- | --- | --- | --- | --- |
+| `forge_evt_grain` | 风干的余粮 | 伪报 | admin / administratum | `forge_evt_sacks` · 2 季 | `world_forge_sacks` |
+| `forge_evt_light` | 归航礼炮 | 伪报 | navy / custodes | `forge_evt_roadstead` · 2 季 | `world_forge_roadstead` |
+| `forge_evt_ranks` | 无一缺席 | 伪报 | guard / inquisition | `forge_evt_colors` · 3 季 | `world_forge_colors` |
+| `forge_evt_ice` | 死者要求换防 | 真报 | guard / inquisition | — | — |
+| `forge_evt_chorus` | 大合唱缺一席 | 伪报 | church / inquisition | `forge_evt_echoes` · 2 季 | `world_forge_echoes` |
+| `forge_evt_kiln` | 从不熄灭的炉火 | 伪报 | mars / administratum | `forge_evt_sacks` · 3 季 | `world_forge_sacks` |
+| `forge_evt_shift` | 工人多活了一天 | 真报 | mars / administratum | — | — |
+| `forge_evt_seal` | 请归还空白敕书 | 伪报 | ordo / custodes | `forge_evt_colors` · 2 季 | `world_forge_colors`、`personal_forge_watch` |
+| `forge_evt_reef` | 沉船的潮汐 | 伪报 | navy / inquisition | `forge_evt_roadstead` · 3 季 | `world_forge_roadstead` |
+| `forge_evt_widows` | 寡妇们的第二次婚礼 | 伪报 | admin / administratum | `forge_evt_sacks` · 2 季 | `world_forge_sacks` |
+| `forge_evt_keel` | 尚未诞生的旗舰 | 真报 | navy / custodes | — | — |
+| `forge_evt_pardon` | 四份赦免 | 伪报 | church / inquisition | `forge_evt_echoes` · 3 季 | `world_forge_echoes` |
+| `forge_evt_flank` | 请向友军开火 | 伪报 | guard / custodes | `forge_evt_colors` · 2 季 | `world_forge_colors` |
+| `forge_evt_lenses` | 千眼失明 | 伪报 | mars / administratum | `forge_evt_colors` · 3 季 | `world_forge_colors` |
+| `forge_evt_breath` | 无人称颂的圣名 | 真报 | church / inquisition | — | — |
+| `forge_evt_witness` | 明日的证人 | 伪报 | ordo / custodes | `forge_evt_colors` · 2 季 | `world_forge_colors`、`personal_forge_watch` |
+| `forge_evt_sacks` | 库门上挂着国玺 | 追报 | — | — | — |
+| `forge_evt_roadstead` | 航标亮在舰腹里 | 追报 | — | — | — |
+| `forge_evt_colors` | 换岗的人提着你的手令 | 追报 | — | — | — |
+| `forge_evt_echoes` | 传声筒里的人口普查 | 追报 | — | — | — |
+| `forge_evt_gate` | 请把双手放在桌面 | 面圣 | — | — | — |
+| `forge_evt_staff` | 你的幕僚就站在身后 | 面圣 | — | — | — |
+| `forge_evt_ledger` | 只算活人的账 | 面圣 | — | — | — |
+| `forge_evt_cantor` | 谁教你改动经文 | 面圣 | — | — | — |
+| `forge_evt_knock` | 葬礼上少了一具尸体 | 面圣 | — | — | — |
+| `forge_evt_regent` | 还缺一艘船 | 面圣 | — | — | — |
+| `forge_evt_reverse` | 第一份伪报是谁教的 | 面圣 | — | — | `personal_forge_confessed` |
+| `forge_evt_oath` | 圣誓的最后一个字 | 面圣 | — | — | — |
+
+world_forge_sacks、world_forge_roadstead、world_forge_colors、world_forge_echoes 跨代记载旧案。personal_forge_watch 与 personal_forge_confessed 仅保留至本任结束。
+
+运行 `node --test tests/docket.test.mjs` 验证真伪、线索、旁注、延议、跨任期追报、追问上限及存档。另用提交 90440b9 生成在位、待继任、已继任三套存档和晶板，核对只有 deferredQueue 补空。Chromium 回归覆盖 320 × 568、320 × 720、375 × 667、390 × 844、768 × 890、900 × 850、1360 × 970，检查批前迷雾、回执、触控、双音、重载和质询中殉职。
 
 ## 下一轮建议
 

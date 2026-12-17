@@ -801,3 +801,34 @@ article.cataclysm:not(.done){animation:cataclysm-pulse 2.3s ease-in-out infinite
 @media(pointer:coarse),(max-width:680px){
   .causal-origin{overflow-x:auto;scrollbar-width:none;text-overflow:clip}
 }
+
+/* 审校、直觉和延议均附着在原件上，真报与伪报共用排版。 */
+.clue{margin:0 0 10px;color:#c7a568;font:12px/1.65 var(--serif);text-align:right}
+.insight{margin:-4px 0 16px;padding:3px 0 3px 12px;border-left:2px solid #7a663e;
+  color:#c4b696;font:italic 14px/1.8 var(--serif)}
+.insight b{font:12px/1.6 var(--serif);color:#d5b674;letter-spacing:.7px}
+.defer{min-height:44px;min-width:100px;margin:6px 0 -10px auto;color:#bbad93;
+  font:14px var(--serif);letter-spacing:2px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#746345}
+.defer:hover,.defer:focus-visible{color:#ffda8d;background:#312b20}
+.hearing.open{border-color:#bf7840;box-shadow:0 0 14px #b320202d,inset 0 0 24px #872a1f17}
+.hearing .cover{padding-top:0;background:linear-gradient(105deg,#301c17,#161918)}
+.hearing .cover canvas{top:auto;bottom:0;height:calc(100% - 40px);filter:sepia(.85)}
+.hearing .cover>svg{top:auto;bottom:26px}
+.hearing .cover:disabled{opacity:1;cursor:default}
+.hearing .cover:disabled>svg{display:none}
+.hearing .crisis-badge{color:#fae0a1;background:linear-gradient(105deg,#612020,#451919 52%,#241c14);
+  border-color:#a67640}
+.hearing .crisis-badge svg{color:#eabe67}
+.hearing .title,.hearing .meta{padding-right:20px}
+#files .option{min-height:46px;text-align:left}
+#files .option>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:680px){
+  .insight{font-size:13px;padding-left:9px}
+  .clue{text-align:left}
+  .defer{margin-bottom:-6px}
+  .hearing .cover>svg{bottom:15px}
+}
+@media(max-width:680px) and (max-height:700px){
+  header{position:static}
+  article{scroll-margin-top:4px}
+}

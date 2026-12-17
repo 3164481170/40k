@@ -180,7 +180,7 @@ test('逐项签批全部重大公文，核对追报与派系结算',()=>{
       }
       const before={...s.empire.council,...s.empire.organs};
       assert.ok(decide(s,id,index,first),id);
-      assert.deepEqual(s.lord.personalFlags,action.personalFlags??[],id);
+      assert.deepEqual(s.lord.personalFlags,action.randomOutcomes?.[0].personalFlags??action.personalFlags??[],id);
       if(action.triggerAfter) assert.deepEqual(s.empire.delayedQueue,[{
         eventId:action.triggerAfter.eventId,due:action.triggerAfter.delayTurns,
         causalOrigin:{sourceQuarter:1,sourceLordName:s.lord.name,sourceLabel:action.label}
